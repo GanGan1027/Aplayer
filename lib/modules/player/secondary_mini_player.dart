@@ -252,7 +252,8 @@ class _SecondaryMiniPlayerHostState extends State<SecondaryMiniPlayerHost> {
     // [_onScroll]，不接线即恒为 false（= 展开），无需再在 build 期间改写通知器。
     final bool compactBottom =
         kLiquidGlassSupported && kLiquidGlassEnabled.value;
-    // 紧凑底栏：胶囊常驻，不随滚动自动收起；仅允许用户右滑手动收起。
+    // 紧凑底栏：胶囊常驻，不随滚动自动收起；右滑收起，左滑重新展开，
+    // 点击进入完整播放页。
     final bool autoCollapse =
         !compactBottom && !isPrimaryNavPage(context, widget.tabId);
 
@@ -1552,15 +1553,15 @@ class _SecondaryMiniPlayerState extends State<SecondaryMiniPlayer>
       final double dx = _compactSwipeDx;
       _compactSwipeDx = 0.0;
       final double velocity = details.primaryVelocity ?? 0.0;
-      final bool open =
+      final bool expand =
           dx <= -_compactSwipeThreshold ||
           velocity <= -_compactSwipeVelocityThreshold;
       final bool collapse =
           dx >= _compactSwipeThreshold ||
           velocity >= _compactSwipeVelocityThreshold;
-      if (open) {
+      if (expand && _morph.value > 0.5) {
         AppHaptics.click(HapticCategory.navigation);
-        _openFullPlayerFromCapsule();
+        widget.onRequestExpand();
       } else if (collapse && _morph.value < 0.5) {
         AppHaptics.click(HapticCategory.navigation);
         widget.onRequestCollapse?.call();
@@ -1858,11 +1859,9 @@ class _SecondaryMiniPlayerState extends State<SecondaryMiniPlayer>
               // 上拉展开已识别（含 up 后 sweep 阶段）不响应点击
               if (_pullActivated) return;
               if (widget.compactBottomMode) {
-                // 紧凑底栏：展开态只允许左滑打开完整播放页；点击圆盘仍可展开。
-                if (_morph.value > 0.5) {
-                  AppHaptics.click(HapticCategory.navigation);
-                  widget.onRequestExpand();
-                }
+                // 紧凑底栏：左滑展开胶囊，点击直接进入完整播放页。
+                AppHaptics.click(HapticCategory.navigation);
+                _openFullPlayerFromCapsule();
                 return;
               }
               AppHaptics.click(HapticCategory.navigation);

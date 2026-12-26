@@ -124,6 +124,8 @@ void main() {
   Widget host({
     bool tickerEnabled = true,
     VoidCallback? onRequestExpand,
+    VoidCallback? onRequestCollapse,
+    bool compactBottomMode = false,
     bool reduceMotion = false,
   }) {
     Widget playerWidget = TickerMode(
@@ -131,6 +133,8 @@ void main() {
       child: SecondaryMiniPlayer(
         collapsed: collapsed,
         onRequestExpand: onRequestExpand ?? () {},
+        onRequestCollapse: onRequestCollapse,
+        compactBottomMode: compactBottomMode,
       ),
     );
     if (reduceMotion) {
@@ -160,12 +164,7 @@ void main() {
           // Stack 的 Positioned(left:0,right:0,bottom:0) 里。
           body: Stack(
             children: <Widget>[
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: playerWidget,
-              ),
+              Positioned(left: 0, right: 0, bottom: 0, child: playerWidget),
             ],
           ),
         ),
@@ -277,7 +276,10 @@ void main() {
     await tester.pump();
 
     expect(tester.widget<Text>(find.text('标题')).textAlign, TextAlign.center);
-    expect(tester.widget<Text>(find.text('artist')).textAlign, TextAlign.center);
+    expect(
+      tester.widget<Text>(find.text('artist')).textAlign,
+      TextAlign.center,
+    );
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -329,7 +331,8 @@ void main() {
     expect(
       PlayerFrameDriver.instance.hasListeners,
       isFalse,
-      reason: 'DraggablePlayerRoute 是 opaque=false，TickerMode 不会自动关，'
+      reason:
+          'DraggablePlayerRoute 是 opaque=false，TickerMode 不会自动关，'
           '必须按 playerExpansion 停帧（§10.4.3）',
     );
 
@@ -482,21 +485,21 @@ void main() {
     await tester.pump();
     // ImeCollapse 与底栏共用 `kBottomChromeToggleDuration`（2026-11-28 起 500ms），
     // 等待时长必须跟着它走，否则泵在动画中途、条还没离开树。
-    await tester.pump(kBottomChromeToggleDuration + const Duration(milliseconds: 100));
+    await tester.pump(
+      kBottomChromeToggleDuration + const Duration(milliseconds: 100),
+    );
     expect(
       find.byType(SecondaryMiniPlayer),
       findsNothing,
       reason: '键盘弹出期间悬浮条应离开树，而不是透明占位',
     );
-    expect(
-      probedBottom,
-      closeTo(0.0, 0.5),
-      reason: '悬浮条收没后那段 76dp 预留要让回给列表',
-    );
+    expect(probedBottom, closeTo(0.0, 0.5), reason: '悬浮条收没后那段 76dp 预留要让回给列表');
 
     ime.value = 0;
     await tester.pump();
-    await tester.pump(kBottomChromeToggleDuration + const Duration(milliseconds: 100));
+    await tester.pump(
+      kBottomChromeToggleDuration + const Duration(milliseconds: 100),
+    );
     expect(find.byType(SecondaryMiniPlayer), findsOneWidget);
     expect(probedBottom, closeTo(76.0, 0.5));
 
@@ -515,12 +518,16 @@ void main() {
 
     ime.value = 300;
     await tester.pump();
-    await tester.pump(kBottomChromeToggleDuration + const Duration(milliseconds: 100));
+    await tester.pump(
+      kBottomChromeToggleDuration + const Duration(milliseconds: 100),
+    );
     expect(find.byType(MiniPlayer), findsNothing);
 
     ime.value = 0;
     await tester.pump();
-    await tester.pump(kBottomChromeToggleDuration + const Duration(milliseconds: 100));
+    await tester.pump(
+      kBottomChromeToggleDuration + const Duration(milliseconds: 100),
+    );
     expect(find.byType(MiniPlayer), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
@@ -600,11 +607,7 @@ void main() {
       findsOneWidget,
       reason: '主页（栈底路由）也应渲染悬浮播放器，统一受开关控制',
     );
-    expect(
-      probedBottom,
-      closeTo(76.0, 0.5),
-      reason: '主页底部同样需要预留悬浮条高度',
-    );
+    expect(probedBottom, closeTo(76.0, 0.5), reason: '主页底部同样需要预留悬浮条高度');
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -759,9 +762,7 @@ void main() {
     ),
   );
 
-  testWidgets('长按拾起圆盘：浮起（上移 + 放大 + 投影），松手落回原位', (
-    tester,
-  ) async {
+  testWidgets('长按拾起圆盘：浮起（上移 + 放大 + 投影），松手落回原位', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = true; // 折叠态圆盘才可拖拽
     await tester.pumpWidget(host());
@@ -848,9 +849,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('直接拖动圆盘也进入同一可拖拽态（拖动期间浮起，松手落回）', (
-    tester,
-  ) async {
+  testWidgets('直接拖动圆盘也进入同一可拖拽态（拖动期间浮起，松手落回）', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = true;
     kSecondaryPlayerDock.value = SecondaryPlayerDockSide.center;
@@ -884,10 +883,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(liftShadow(tester), findsNothing, reason: '松手落回，不残留投影');
-    expect(
-      capsulePaintRect(tester).center.dy,
-      closeTo(resting.center.dy, 0.6),
-    );
+    expect(capsulePaintRect(tester).center.dy, closeTo(resting.center.dy, 0.6));
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -922,7 +918,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
 
     expect(liftShadow(tester), findsNothing, reason: '不该谎称可拖拽');
-    expect(capsulePaintRect(tester).center.dy, closeTo(resting.center.dy, 0.01));
+    expect(
+      capsulePaintRect(tester).center.dy,
+      closeTo(resting.center.dy, 0.01),
+    );
     // 长按回调压根没注册 → 识别器不进 arena → 按住满 500ms 再松手，tap 照常派发
     // （否则会变成"按住播放条就再也进不了播放页"的新 bug）。实测把这句改成 up()
     // 就会真的拉起 FullPlayer（本宿主没注册 LocalFavoritesProvider，会抛异常），
@@ -1024,11 +1023,7 @@ void main() {
       m.entry(0, 0) * m.entry(0, 0) + m.entry(1, 0) * m.entry(1, 0),
     );
     final visual = ro.size.width * scale;
-    return Rect.fromCenter(
-      center: center,
-      width: visual,
-      height: visual,
-    );
+    return Rect.fromCenter(center: center, width: visual, height: visual);
   }
 
   /// 封面当前旋转角（度，0–360 归一）：从祖先变换矩阵第一列的极角还原。
@@ -1042,9 +1037,7 @@ void main() {
     return (a + 360) % 360;
   }
 
-  testWidgets('展开态：封面圆与胶囊左半圆同心，四周留等宽背景（不顶穿圆角）', (
-    tester,
-  ) async {
+  testWidgets('展开态：封面圆与胶囊左半圆同心，四周留等宽背景（不顶穿圆角）', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = false;
     await tester.pumpWidget(host());
@@ -1109,10 +1102,7 @@ void main() {
       final pill = tester.getRect(capsule(tester));
       if ((pill.width - 64).abs() < 0.05) break; // 已到位，后面是收敛尾段
       final cover = coverVisualRect(tester);
-      worst = math.max(
-        worst,
-        (cover.center.dx - (pill.left + 32)).abs(),
-      );
+      worst = math.max(worst, (cover.center.dx - (pill.left + 32)).abs());
       worst = math.max(worst, (cover.center.dy - pill.center.dy).abs());
       samples++;
     }
@@ -1161,7 +1151,8 @@ void main() {
     expect(
       tailMs,
       lessThan(250.0),
-      reason: '宽度到位到停机之间的空转必须很短：旧写法实测 464ms/58 帧，'
+      reason:
+          '宽度到位到停机之间的空转必须很短：旧写法实测 464ms/58 帧，'
           '收紧容差 + snapToEnd 后应 ≤ 约 180ms',
     );
 
@@ -1170,9 +1161,7 @@ void main() {
 
   // —— 封面旋转与形变进度解耦 ——
 
-  testWidgets('展开后封面角度不回退（旧写法会被形变进度强行扫过再倒带）', (
-    tester,
-  ) async {
+  testWidgets('展开后封面角度不回退（旧写法会被形变进度强行扫过再倒带）', (tester) async {
     // ⚠️ 必须**逐帧 pump**：圆盘旋转挂在共享 16ms 节拍上，单次 `pump(900ms)`
     // 不会推进它（实测两种实现都读出 0°，断言就失去区分力）。
     // 逐帧下实测：旧写法收起后 280.8°，新实现 24.3°。
@@ -1196,7 +1185,8 @@ void main() {
     expect(
       collapsedAngle,
       lessThan(60.0),
-      reason: '收起过程只允许按转速渐入推进少量角度；旧写法此处实测 280.8°'
+      reason:
+          '收起过程只允许按转速渐入推进少量角度；旧写法此处实测 280.8°'
           '（= 当时的播放相位 × 360°），且展开时原路倒回',
     );
 
@@ -1205,18 +1195,12 @@ void main() {
     // 展开过程中圆盘仍在转（转速随 t 渐出），所以角度允许**继续向前**走一点；
     // 关键是不许倒退。取环形差：旧写法此处 280.8° → 0°，环形前向量为 79.2°。
     final forward = ((coverAngleOf(tester) - collapsedAngle) % 360 + 360) % 360;
-    expect(
-      forward,
-      lessThan(20.0),
-      reason: '展开必须停在当前角度继续向前，不能把封面倒回原位',
-    );
+    expect(forward, lessThan(20.0), reason: '展开必须停在当前角度继续向前，不能把封面倒回原位');
 
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('共存：一级退回常驻条不得连带抑制内层导航的二级路由（双栏详情面板）', (
-    tester,
-  ) async {
+  testWidgets('共存：一级退回常驻条不得连带抑制内层导航的二级路由（双栏详情面板）', (tester) async {
     // DesktopTwoPane 的详情面板 = 另一条内层 Navigator 上 push 出来的路由，
     // 它在元素树上仍是外壳宿主的后代。所以退回分支**不能**打 scope 标记，
     // 否则右栏的悬浮条会被一起抑制，共存形态消失。
@@ -1292,9 +1276,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('标题居中的 tab（可选 tab 未显示，如搜索）按二级页面处理：仍可收缩', (
-    tester,
-  ) async {
+  testWidgets('标题居中的 tab（可选 tab 未显示，如搜索）按二级页面处理：仍可收缩', (tester) async {
     // 判据与页面标题同源：只有**左对齐**才算一级页面。search 属 kOptionalTabs、
     // 默认隐藏 → visibleIndexOf 为 -1 → 标题居中 → 该照常收缩。
     _setViewport(tester, _kPhonePortrait);
@@ -1322,9 +1304,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('标题居中的**可见** tab（排行榜）仍按二级页面处理：可收缩', (
-    tester,
-  ) async {
+  testWidgets('标题居中的**可见** tab（排行榜）仍按二级页面处理：可收缩', (tester) async {
     // 判据与「不回缩」同源，且**不能只看 tab 是否可见**：charts 在 kOptionalTabs 里
     // 默认隐藏，这里显式把它放进 settings_tab_order 让它**在导航栏可见**，同时它的
     // pinnedTitle 仍为 false（标题居中）→ 只有标题对齐判据能把它归到二级、照常收缩。
@@ -1363,9 +1343,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('二级页面：向下滚动收起为圆盘、向上滚动再展开（原行为不变）', (
-    tester,
-  ) async {
+  testWidgets('二级页面：向下滚动收起为圆盘、向上滚动再展开（原行为不变）', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = false;
     await tester.pumpWidget(hostOnSecondaryRoute(child: scrollList()));
@@ -1400,9 +1378,7 @@ void main() {
     matching: find.byKey(const ValueKey('secondary-player-progress')),
   );
 
-  testWidgets('进度指示：开关开 + 时长已知才绘制；关开关或时长未知即撤', (
-    tester,
-  ) async {
+  testWidgets('进度指示：开关开 + 时长已知才绘制；关开关或时长未知即撤', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = false;
     player.setDuration(const Duration(seconds: 120));
@@ -1421,11 +1397,7 @@ void main() {
     kSecondaryPlayerProgressEnabled.value = true;
     player.setDuration(null);
     await tester.pump();
-    expect(
-      progressLayer(tester),
-      findsNothing,
-      reason: '时长未知时进度无意义，既不绘制也不采样',
-    );
+    expect(progressLayer(tester), findsNothing, reason: '时长未知时进度无意义，既不绘制也不采样');
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -1533,9 +1505,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('退回常驻条时，标题居中的可见 tab 仍用悬浮条（判据与不回缩同源）', (
-    tester,
-  ) async {
+  testWidgets('退回常驻条时，标题居中的可见 tab 仍用悬浮条（判据与不回缩同源）', (tester) async {
     // charts 在导航栏可见（下方显式把它放进 tab_order）但标题居中 → 归二级。
     // 若退回条件只看栈底路由，它会被 shell 补一条常驻条、自己又画一条悬浮条 → 同屏两条。
     // （历史用例用 library，但 library 已改标 pinnedTitle=true → 归一级，不再适配，
@@ -1568,11 +1538,7 @@ void main() {
       findsOneWidget,
       reason: '居中标题 = 二级页面，设置关着也该保留悬浮条',
     );
-    expect(
-      probedBottom,
-      closeTo(76.0, 0.5),
-      reason: '渲染了悬浮条就必须注入底部预留，否则末项被遮挡',
-    );
+    expect(probedBottom, closeTo(76.0, 0.5), reason: '渲染了悬浮条就必须注入底部预留，否则末项被遮挡');
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -1649,9 +1615,7 @@ void main() {
     );
   }
 
-  testWidgets('槽位只在「总开关开 + 一级退回 + 该 tab 为一级页面」时渲染常驻条', (
-    tester,
-  ) async {
+  testWidgets('槽位只在「总开关开 + 一级退回 + 该 tab 为一级页面」时渲染常驻条', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     kSecondaryPlayerOnPrimaryPages.value = false;
 
@@ -1678,9 +1642,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('槽位对标题居中的 tab 与二级路由都让位（改由悬浮条承载）', (
-    tester,
-  ) async {
+  testWidgets('槽位对标题居中的 tab 与二级路由都让位（改由悬浮条承载）', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     kSecondaryPlayerOnPrimaryPages.value = false;
 
@@ -1757,9 +1719,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('从圆盘切到展开、弹簧收敛后自动解绑（末帧无 build 的收口）', (
-      tester,
-    ) async {
+    testWidgets('从圆盘切到展开、弹簧收敛后自动解绑（末帧无 build 的收口）', (tester) async {
       // 展开动画收敛不保证伴随末帧 build，[_onMorphStatusChanged]（completed/dismissed）
       // 是唯一解绑时机——漏掉即共享节拍绑定残留（§10.4.3，批次 0 修复点）。
       _setViewport(tester, _kPhonePortrait);
@@ -1786,9 +1746,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('折半角速度不变：奇数 tick 丢弃、偶数 tick 用 2×stepRatio 步进', (
-      tester,
-    ) async {
+    testWidgets('折半角速度不变：奇数 tick 丢弃、偶数 tick 用 2×stepRatio 步进', (tester) async {
       // 圆盘 12s/圈。60fps 下单帧角度差远小于视觉分辨力，故奇数 tick 整帧丢弃、
       // 偶数 tick 用 2×stepRatio 同时步进 _spin.value 与 _discAngle：帧提交减半、
       // 角速度守恒（每产出帧 = 60fps 两帧的量）。用 [coverAngleOf]（读渲染矩阵）
@@ -1925,9 +1883,72 @@ void main() {
       expect(capsuleCoverOpacity(1.0, layerWillDraw: false), 0.0);
     });
 
-    testWidgets('展开态点击：push 的路由拿到「胶囊可见本体矩形」作为展开起点', (
-      tester,
-    ) async {
+    testWidgets('紧凑底栏：收起态左滑只展开胶囊，不进入播放页', (tester) async {
+      _setViewport(tester, _kPhonePortrait);
+      collapsed.value = true;
+      var expands = 0;
+      addTearDown(() => activePlayerRoute = null);
+      await tester.pumpWidget(
+        host(compactBottomMode: true, onRequestExpand: () => expands++),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.drag(capsule(tester), const Offset(-160, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(expands, 1, reason: '收起态左滑应展开胶囊');
+      expect(activePlayerRoute, isNull, reason: '左滑只展开胶囊，不直接进入播放页');
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('紧凑底栏：展开态右滑收起胶囊，不进入播放页', (tester) async {
+      _setViewport(tester, _kPhonePortrait);
+      collapsed.value = false;
+      var collapses = 0;
+      addTearDown(() => activePlayerRoute = null);
+      await tester.pumpWidget(
+        host(compactBottomMode: true, onRequestCollapse: () => collapses++),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      await tester.drag(capsule(tester), const Offset(160, 0));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(collapses, 1, reason: '展开态右滑应收起胶囊');
+      expect(activePlayerRoute, isNull, reason: '右滑收起不应进入播放页');
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final bool startCollapsed in [true, false]) {
+      testWidgets('紧凑底栏：${startCollapsed ? '收起态' : '展开态'}点击直接打开播放页', (
+        tester,
+      ) async {
+        _setViewport(tester, _kPhonePortrait);
+        collapsed.value = startCollapsed;
+        var expands = 0;
+        addTearDown(() => activePlayerRoute = null);
+        await tester.pumpWidget(
+          host(compactBottomMode: true, onRequestExpand: () => expands++),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+
+        await tester.tap(capsule(tester));
+        final DraggablePlayerRoute<dynamic>? route = activePlayerRoute;
+        expect(route, isNotNull, reason: '紧凑胶囊点击必须直接打开播放详情页');
+        expect(expands, 0, reason: '点击不再充当展开胶囊');
+
+        route?.navigator?.removeRoute(route);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.pumpWidget(const SizedBox());
+      });
+    }
+
+    testWidgets('展开态点击：push 的路由拿到「胶囊可见本体矩形」作为展开起点', (tester) async {
       _setViewport(tester, _kPhonePortrait);
       addTearDown(() => activePlayerRoute = null);
       collapsed.value = false; // 展开态
@@ -1961,14 +1982,11 @@ void main() {
       expect(
         scene.panelRect,
         bodyRect,
-        reason: 'panelRect 必须是**可见本体**（不是宿主外框）：'
+        reason:
+            'panelRect 必须是**可见本体**（不是宿主外框）：'
             '用外框会让面板一上来就比真身宽 32、横偏 16',
       );
-      expect(
-        scene.panelRadius,
-        32,
-        reason: '起点圆角 = 胶囊外轮廓半径，展开时才从它插值到屏幕 r 角',
-      );
+      expect(scene.panelRadius, 32, reason: '起点圆角 = 胶囊外轮廓半径，展开时才从它插值到屏幕 r 角');
       expect(scene.screenHeight, closeTo(_kPhonePortrait.height, 0.5));
       // 面板几何消费端：起点矩形 + 圆角原样透传。
       final geometry = route.panelGeometryFor(
@@ -1985,9 +2003,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('navbar 收起后直接点击：封面起点与锚点都刷新到当前位置', (
-      tester,
-    ) async {
+    testWidgets('navbar 收起后直接点击：封面起点与锚点都刷新到当前位置', (tester) async {
       _setViewport(tester, _kPhonePortrait);
       addTearDown(() => activePlayerRoute = null);
       addTearDown(() => PlayerCoverMorphBus.instance.reset());
@@ -2014,11 +2030,7 @@ void main() {
       await tester.tap(capsule(tester));
 
       // 修复前这两条都保持被投毒的旧值；修复后点击路径主动重测 + 登记锚点。
-      expect(
-        bus.miniRect,
-        resting,
-        reason: 'navbar 收起后点击必须刷新封面起点，不能沿用旧位置',
-      );
+      expect(bus.miniRect, resting, reason: 'navbar 收起后点击必须刷新封面起点，不能沿用旧位置');
       expect(
         playerDragOriginTop,
         closeTo(bodyRect.top, 0.5),
@@ -2084,9 +2096,7 @@ void main() {
       activePlayerRoute = null;
     });
 
-    testWidgets('上拉过 slop 即跟手：起点登记为胶囊可见本体 + 圆角 32', (
-      tester,
-    ) async {
+    testWidgets('上拉过 slop 即跟手：起点登记为胶囊可见本体 + 圆角 32', (tester) async {
       _setViewport(tester, _kPhonePortrait);
       collapsed.value = false;
       await tester.pumpWidget(host());
@@ -2121,9 +2131,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('松手达标：push 的路由带胶囊本体快照并从当前进度续展', (
-      tester,
-    ) async {
+    testWidgets('松手达标：push 的路由带胶囊本体快照并从当前进度续展', (tester) async {
       _setViewport(tester, _kPhonePortrait);
       collapsed.value = false;
       await tester.pumpWidget(host());
