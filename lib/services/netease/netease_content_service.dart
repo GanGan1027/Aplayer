@@ -563,9 +563,6 @@ class NeteaseContentService {
   }
 
   /// 添加或移除当前账号“我喜欢的音乐”中的歌曲。
-  ///
-  /// 与 [addSongsToPlaylist] 使用同一写接口：对 specialType=5 的喜欢歌单
-  /// 以 `op=add` / `op=del` 同步，已登录状态才允许写入。
   Future<void> setSongLiked({
     required String songId,
     required bool liked,
@@ -577,33 +574,19 @@ class NeteaseContentService {
     if (id.isEmpty) {
       throw const NeteaseContentException('歌曲 ID 无效');
     }
-    final likedPlaylistId = await fetchLikedPlaylistId();
-
-    Future<Map<String, dynamic>> request(List<String> trackIds) {
-      return _postForm(
-        '/api/playlist/manipulate/tracks',
-        form: {
-          'op': liked ? 'add' : 'del',
-          'pid': likedPlaylistId,
-          'trackIds': jsonEncode(trackIds),
-          'imme': 'true',
-        },
-      );
+    var userId = NeteaseAuth.instance.userId;
+    if (userId == null || userId.isEmpty) {
+      await NeteaseAuth.instance.refreshProfile();
+      userId = NeteaseAuth.instance.userId;
     }
-
-    try {
-      await request([id]);
-    } on NeteaseContentException catch (error) {
-      if (error.code == 512) {
-        await request([id, id]);
-      } else {
-        rethrow;
-      }
+    if (userId == null || userId.isEmpty) {
+      throw const NeteaseAuthRequiredException('无法获取网易云用户 ID，请重新登录');
     }
-    debugPrint(
-      '[NeteaseContent] ${liked ? 'like' : 'unlike'} song=$id '
-      'playlist=$likedPlaylistId',
+    await _postForm(
+      '/api/song/like',
+      form: {'trackId': id, 'userid': userId, 'like': liked ? 'true' : 'false'},
     );
+    debugPrint('[NeteaseContent] ${liked ? 'like' : 'unlike'} song=$id');
   }
 
   Song? _songFromRaw(Map<String, dynamic> raw) {
