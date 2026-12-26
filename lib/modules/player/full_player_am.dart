@@ -117,6 +117,7 @@ import 'player_page_role.dart';
 import 'player_zen_bridge.dart';
 import 'widgets/cover_flip_crossfade.dart';
 import 'widgets/edge_fade_mask.dart';
+import 'widgets/player_content_bottom_fade.dart';
 import 'widgets/song_danmaku_host.dart';
 import 'player_tab_layout.dart';
 import 'player_tab_pager.dart';
@@ -5245,7 +5246,7 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
   Widget _wrapLyricsWithTranslateToggle(Widget child) {
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        Positioned.fill(child: PlayerContentBottomFade(child: child)),
         // 选择模式激活：两枚角标按钮（伴唱/翻译）都会与底部操作栏重叠，
         // 一并隐藏（view 的 onSelectionActiveChanged 回调驱动）
         if (!_lyricSelectionActive) ...[

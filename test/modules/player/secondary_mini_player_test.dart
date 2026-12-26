@@ -269,6 +269,50 @@ void main() {
     return f;
   }
 
+  testWidgets('键盘弹起时紧凑胶囊仍锚在屏幕底部，不被顶到键盘上方', (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 869);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    kLiquidGlassEnabled.value = true;
+
+    await tester.pumpWidget(hostOnPrimaryRoute());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rect = tester.getRect(find.byType(SecondaryMiniPlayer));
+    expect(
+      rect.bottom,
+      closeTo(869, 1),
+      reason: 'Scaffold 收缩 body 后，胶囊仍须通过原始键盘 inset 锚回屏幕底部，由键盘覆盖',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('键盘弹出后紧凑胶囊实时回到屏幕底部', (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(400, 869);
+    addTearDown(tester.view.reset);
+    kLiquidGlassEnabled.value = true;
+
+    await tester.pumpWidget(hostOnPrimaryRoute());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    tester.binding.handleMetricsChanged();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final rect = tester.getRect(find.byType(SecondaryMiniPlayer));
+    expect(
+      rect.bottom,
+      closeTo(869, 1),
+      reason: '键盘运行期间 viewInsets 变化也必须被宿主读取，胶囊不能悬在键盘上方',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('浮动迷你播放器的歌曲名和歌手居中对齐', (tester) async {
     _setViewport(tester, _kPhonePortrait);
     collapsed.value = false;

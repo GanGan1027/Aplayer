@@ -1,7 +1,7 @@
 name: md3music
 description: "Aplayer — 基于 md3Music 的二改版，正式版不内置音源。"
 publish_to: 'none'
-version: 7.12.3+143
+version: 7.12.4+144
 
 environment:
   sdk: ^3.12.0

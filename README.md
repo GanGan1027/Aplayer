@@ -1,6 +1,6 @@
 # Aplayer
 
-> 源码仓库：<https://github.com/GanGan1027/Aplayer> · 当前正式版本：**7.12.3**
+> 源码仓库：<https://github.com/GanGan1027/Aplayer> · 当前正式版本：**7.12.4**
 
 > **二改声明**  
 > Aplayer 是基于 [zzyoxml/md3Music](https://github.com/zzyoxml/md3Music) 的**二次修改版本（二改版）**。本仓库不是上游官方发行版，与原作者及任何音乐服务平台均无隶属、授权或背书关系。详细说明见 [NOTICE.md](NOTICE.md)。
@@ -8,6 +8,11 @@
 Aplayer 是一个面向 Android / 桌面的本地与网易云音乐播放器，采用 Miuix / 液态玻璃界面，支持自定义 LX 音源扩展。
 
 > **本正式版不内置任何音源脚本。** 在线内容播放依赖用户自行导入、且有权使用的第三方 LX 音源。本仓库只发布源码，不发布 GitHub Release，也不提供预编译安装包。
+
+### 7.12.4 更新
+
+- 播放页歌词底部增加柔和渐隐遮罩，平滑歌词与底部控制区 / 页签之间的边界过渡。
+- 修复键盘弹出时紧凑胶囊仍悬在键盘上方的问题：Scaffold body 的 `MediaQuery.viewInsets` 会被清空，现改为读取 FlutterView 原始键盘 inset，并监听系统 metrics 变化实时重算位置。
 
 ### 7.12.3 更新
 

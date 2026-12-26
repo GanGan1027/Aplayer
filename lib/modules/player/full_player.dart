@@ -117,6 +117,7 @@ import 'player_cover_morph_layer.dart';
 import 'player_page_role.dart';
 import 'player_zen_bridge.dart';
 import 'widgets/cover_switch_pager.dart';
+import 'widgets/player_content_bottom_fade.dart';
 import 'widgets/title_switch_fade.dart';
 import 'widgets/song_danmaku_host.dart';
 
@@ -5565,7 +5566,7 @@ class _FullPlayerState extends State<FullPlayer>
   Widget _wrapMd3LyricsWithAuxToggle(Widget child) {
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        Positioned.fill(child: PlayerContentBottomFade(child: child)),
         // 伴唱按钮：翻译按钮**上方**（伴唱是歌词页的第二个开关）。
         // 翻译按钮 48 高、底边距 4；伴唱按钮整体 48 高，故底边抬高 48+4。
         Positioned(

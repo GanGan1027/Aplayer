@@ -100,14 +100,30 @@ class SecondaryMiniPlayerHost extends StatefulWidget {
       _SecondaryMiniPlayerHostState();
 }
 
-class _SecondaryMiniPlayerHostState extends State<SecondaryMiniPlayerHost> {
+class _SecondaryMiniPlayerHostState extends State<SecondaryMiniPlayerHost>
+    with WidgetsBindingObserver {
   final ValueNotifier<bool> _collapsed = ValueNotifier<bool>(false);
   // 同向滚动累计位移；反向时清零，实现阈值滞回，防抖动。
   double _accum = 0.0;
   int _accumSign = 0;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// 键盘弹出/收起会改变 FlutterView 的 viewInsets；body 的 MediaQuery
+  /// 已被 Scaffold 移除该字段，因此需要主动订阅系统 metrics，驱动紧凑胶囊
+  /// 在每一帧按原始键盘高度重新锚定。
+  @override
+  void didChangeMetrics() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _collapsed.dispose();
     super.dispose();
   }
@@ -359,8 +375,16 @@ class _SecondaryMiniPlayerHostState extends State<SecondaryMiniPlayerHost> {
           // 键盘弹起时 Scaffold 收缩 body，胶囊宿主会跟着上移。紧凑模式把
           // 这段 inset 反向抵消，让胶囊始终锚在屏幕底部的原位置，由键盘自然
           // 遮住；不再漂到键盘上方。键盘收起时 offset 归零，原位恢复。
+          //
+          // 注意：Scaffold(resizeToAvoidBottomInset) 会把 body 的 MediaQuery
+          // 里的 viewInsets.bottom 移除（宿主正位于 body 内），只读 mq.viewInsets
+          // 恒为 0 —— 之前正是因此「点了半天还是飘在键盘上方」。必须回落到
+          // FlutterView 的原始键盘读数；两者取大以兼容自定义 MediaQuery。
+          final double rawKeyboardInset = MediaQueryData.fromView(
+            View.of(context),
+          ).viewInsets.bottom;
           final double keyboardOffset = compactBottom
-              ? mq.viewInsets.bottom
+              ? math.max(mq.viewInsets.bottom, rawKeyboardInset)
               : 0.0;
           final content = Stack(
             clipBehavior: Clip.none,
