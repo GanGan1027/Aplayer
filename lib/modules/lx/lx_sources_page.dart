@@ -206,9 +206,13 @@ class _LxSourcesPageState extends State<LxSourcesPage> {
     final textStyles = mx.MiuixTheme.of(context).textStyles;
     final provider = context.watch<LxProvider>();
     final sources = provider.sources;
+    final showBackground =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
 
     return mx.MiuixScaffold(
+      containerColor: showBackground ? Colors.transparent : null,
       topBar: mx.MiuixSmallTopAppBar(
+        color: showBackground ? Colors.transparent : null,
         title: '自定义音源',
         titleColor: colors.onBackground,
         navigationIcon: mx.MiuixIconButton(

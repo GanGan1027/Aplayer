@@ -135,6 +135,7 @@ import 'providers/song_match_provider.dart';
 import 'providers/car_mode_provider.dart';
 import 'widgets/dlna_casting_overlay.dart';
 import 'widgets/lx_web_host.dart';
+import 'widgets/frosted_glass.dart';
 
 /// 形态交棒取证日志的生效档（debug + profile）。
 ///
@@ -2672,10 +2673,15 @@ class _MainLayoutState extends State<_MainLayout>
     final hosted = SecondaryMiniPlayerHost(tabId: tabId, child: page);
     // LaunchPad「打开为页面」/快捷方式不经 tab 壳层：双栏白名单页自带双栏壳，
     // 详情入口（openDetail）才有作用域可分派进右栏；非白名单页保持整屏页面。
-    if (kTwoPaneTabs.contains(tabId)) {
-      return TwoPanePage(child: hosted);
-    }
-    return hosted;
+    final Widget content = kTwoPaneTabs.contains(tabId)
+        ? TwoPanePage(child: hosted)
+        : hosted;
+    // 歌单列表 / 搜索保留透传专辑封面（或自定义图片）的原始背景；
+    // 其余标签页在背景图模式下统一加磨砂玻璃层，保持界面通透统一。
+    if (tabId == 'playlists' || tabId == 'search') return content;
+    final bool useGlass =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
+    return useGlass ? FrostedGlass(child: content) : content;
   }
 
   /// 词幕连接失败（原生侧重试耗尽 → connect_failed）回调：弹窗提示用户。

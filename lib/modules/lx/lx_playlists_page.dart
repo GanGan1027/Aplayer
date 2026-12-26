@@ -432,10 +432,14 @@ class _LxPlaylistsPageState extends State<LxPlaylistsPage> {
     final sideInset = screenWidth > contentWidth
         ? (screenWidth - contentWidth) / 2
         : 0.0;
+    final showBackground =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
 
     return mx.MiuixScaffold(
+      containerColor: showBackground ? Colors.transparent : null,
       topBar: widget.embedded
           ? mx.MiuixTopAppBar(
+              color: showBackground ? Colors.transparent : null,
               title: '歌单列表',
               largeTitle: '歌单列表',
               titleColor: colors.onBackground,
@@ -460,6 +464,7 @@ class _LxPlaylistsPageState extends State<LxPlaylistsPage> {
               ],
             )
           : mx.MiuixSmallTopAppBar(
+              color: showBackground ? Colors.transparent : null,
               title: '歌单',
               titleColor: colors.onBackground,
               navigationIcon: mx.MiuixIconButton(
@@ -855,9 +860,13 @@ class _LxPlaylistDetailPageState extends State<LxPlaylistDetailPage> {
     final textStyles = mx.MiuixTheme.of(context).textStyles;
     final provider = context.watch<LxProvider>();
     final playlist = provider.playlistById(widget.playlistId);
+    final showBackground =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
     if (playlist == null) {
       return mx.MiuixScaffold(
+        containerColor: showBackground ? Colors.transparent : null,
         topBar: mx.MiuixSmallTopAppBar(
+          color: showBackground ? Colors.transparent : null,
           title: '歌单',
           titleColor: colors.onBackground,
           navigationIcon: mx.MiuixIconButton(
@@ -887,7 +896,9 @@ class _LxPlaylistDetailPageState extends State<LxPlaylistDetailPage> {
     final songs = [for (final entry in entries) entry.$2];
 
     return mx.MiuixScaffold(
+      containerColor: showBackground ? Colors.transparent : null,
       topBar: mx.MiuixSmallTopAppBar(
+        color: showBackground ? Colors.transparent : null,
         title: playlist.name,
         titleColor: colors.onBackground,
         navigationIcon: mx.MiuixIconButton(

@@ -154,9 +154,13 @@ class _LxSearchPageState extends State<LxSearchPage> {
     final songs = _allSongs;
     final errors = _results.where((r) => r.hasError).toList();
     final canPop = Navigator.of(context).canPop();
+    final showBackground =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
 
     return mx.MiuixScaffold(
+      containerColor: showBackground ? Colors.transparent : null,
       topBar: mx.MiuixSmallTopAppBar(
+        color: showBackground ? Colors.transparent : null,
         title: widget.title ?? '聚合搜索',
         titleColor: colors.onBackground,
         navigationIcon: canPop

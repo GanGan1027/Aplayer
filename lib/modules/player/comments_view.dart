@@ -4,6 +4,7 @@ import '../../data/models/song.dart';
 import '../netease/netease_add_to_playlist_sheet.dart';
 import 'netease_comments_view.dart';
 import 'netease_lookup_comments_view.dart';
+import 'widgets/player_content_bottom_fade.dart';
 
 /// 统一评论面板入口。
 ///
@@ -77,23 +78,28 @@ class CommentsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final currentSong = song;
+    final Widget content;
     if (currentSong == null) {
-      return const Center(child: Text('暂无评论'));
+      content = const Center(child: Text('暂无评论'));
+    } else {
+      final neteaseId = neteaseSongIdOf(currentSong);
+      if (neteaseId != null) {
+        content = NeteaseCommentsView(
+          songId: neteaseId,
+          scrollController: scrollController,
+          isAmStyle: isAmStyle,
+        );
+      } else {
+        content = NeteaseLookupCommentsView(
+          title: currentSong.displayName,
+          artist: currentSong.artist,
+          durationMs: currentSong.duration.inMilliseconds,
+          scrollController: scrollController,
+          isAmStyle: isAmStyle,
+        );
+      }
     }
-    final neteaseId = neteaseSongIdOf(currentSong);
-    if (neteaseId != null) {
-      return NeteaseCommentsView(
-        songId: neteaseId,
-        scrollController: scrollController,
-        isAmStyle: isAmStyle,
-      );
-    }
-    return NeteaseLookupCommentsView(
-      title: currentSong.displayName,
-      artist: currentSong.artist,
-      durationMs: currentSong.duration.inMilliseconds,
-      scrollController: scrollController,
-      isAmStyle: isAmStyle,
-    );
+    // 播放器评论 tab 与歌词使用同一条底部渐隐；带输入框的评论托盘保持原样。
+    return showComposer ? content : PlayerContentBottomFade(child: content);
   }
 }

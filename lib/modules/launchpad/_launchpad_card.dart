@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_dimens.dart';
 import '../../providers/theme_provider.dart';
+import '../../widgets/frosted_glass.dart';
 import '../../widgets/ink/long_press_ripple.dart';
 
 /// LaunchPad 网格卡片：图标 + 名称。
@@ -134,9 +135,9 @@ class LaunchPadCard extends StatelessWidget {
           ),
         );
 
-        return Material(
-          // 大色块模式：整卡实色；壁纸模式：透明（图标浮在壁纸上）。
-          // 透明 Material 同样承载 ink，水波纹照常可见。
+        final Widget card = Material(
+          // 大色块模式：整卡实色；壁纸模式：透明 Material 叠磨砂玻璃，
+          // 图标浮在玻璃面上。透明 Material 同样承载 ink，水波纹照常可见。
           color: blockMode ? cs.surfaceContainerLow : Colors.transparent,
           // 圆角 + 裁剪让 ink 被卡片轮廓收住，不溢出到邻格。
           borderRadius: AppRadius.lgAll,
@@ -234,6 +235,13 @@ class LaunchPadCard extends StatelessWidget {
             ), // InkWell
           ), // Listener
         ); // Material
+        return wallpaper
+            ? FrostedGlass(
+                borderRadius: AppRadius.lgAll,
+                tintAlpha: 0.36,
+                child: card,
+              )
+            : card;
       },
     ); // LayoutBuilder
   }

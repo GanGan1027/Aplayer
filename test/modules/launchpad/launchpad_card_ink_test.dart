@@ -115,10 +115,10 @@ void main() {
     )));
     await tester.pumpAndSettle();
 
-    // 「已固定」分区的卡片（默认可见 tab：发现 / 收藏 / 本地音乐 —— LaunchPad
+    // 「已固定」分区的卡片（默认可见 tab：播放列表 / 收藏 / 本地音乐 —— LaunchPad
     // 与「我的」在页面里被排除）：点击切换主 tab。
     final pinnedCard = find.ancestor(
-      of: find.text('发现'),
+      of: find.text('播放列表'),
       matching: cards(),
     );
     expect(pinnedCard, findsOneWidget);
@@ -509,7 +509,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 长按已固定卡片到 900ms：已过 500ms 识别点，但还没到 2s 动作点。
-    final pinned = find.ancestor(of: find.text('发现'), matching: cards());
+    final pinned = find.ancestor(of: find.text('播放列表'), matching: cards());
     final gesture = await tester.startGesture(tester.getCenter(pinned));
     await holdFor(tester, 900);
     final double atRelease = radii.last;

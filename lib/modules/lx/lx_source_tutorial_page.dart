@@ -9,8 +9,12 @@ class LxSourceTutorialPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = mx.MiuixTheme.of(context).colors;
     final textStyles = mx.MiuixTheme.of(context).textStyles;
+    final showBackground =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
     return mx.MiuixScaffold(
+      containerColor: showBackground ? Colors.transparent : null,
       topBar: mx.MiuixSmallTopAppBar(
+        color: showBackground ? Colors.transparent : null,
         title: '使用教程',
         titleColor: colors.onBackground,
         navigationIcon: mx.MiuixIconButton(
