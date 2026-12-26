@@ -4112,6 +4112,7 @@ class _FullPlayerState extends State<FullPlayer>
 
     return Padding(
       padding: EdgeInsets.only(
+        top: isExpanded ? 0 : 12,
         left: horizontalPadding,
         right: horizontalPadding,
         bottom: _zenMode ? 16 : bottomInset + baseBottom,
@@ -4282,7 +4283,8 @@ class _FullPlayerState extends State<FullPlayer>
             ListenableBuilder(
               listenable: kTopBarTabDotsEnabled,
               builder: (context, _) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                // 页签条与歌词/评论内容留出呼吸空间，避免贴住内容下缘。
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: _buildTabStrip(
                   Theme.of(context).colorScheme,
                   variant: playerWideTabStripVariant(),
