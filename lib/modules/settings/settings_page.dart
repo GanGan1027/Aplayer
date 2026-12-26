@@ -8195,6 +8195,30 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
+  void _showSecondaryModificationNotice(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('二改声明'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Aplayer 是基于 zzyoxml/md3Music 的二次修改版本（二改版）。\n\n'
+            '· 本应用不是上游官方版本，也不代表原作者或任何音乐服务平台的观点、授权或认可。\n'
+            '· 正式版不内置任何 LX 音源脚本；在线内容播放需要用户自行导入其有权使用的音源。\n'
+            '· 原项目版权、许可与署名归原作者及原贡献者所有，修改部分按相同许可证分发。\n\n'
+            '源码仓库：https://github.com/GanGan1027/Aplayer',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('知道了'),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 关于 section：版本（含构建期渲染引擎）→ 帮助。
   Widget _buildAboutSection(ColorScheme colorScheme) {
     return Column(
@@ -8207,6 +8231,13 @@ class _SettingsPageState extends State<SettingsPage>
           title: const Text('应用版本'),
           subtitle: Text(_appVersion.isEmpty ? kBuildAppVersion : _appVersion),
           leading: const Icon(Icons.info_outline),
+        ),
+        SettingsMiuixListTile(
+          title: const Text('二改声明'),
+          subtitle: const Text('基于 md3Music · 不内置音源'),
+          leading: const Icon(Icons.edit_note_outlined),
+          trailing: const Icon(Icons.chevron_right, size: 18),
+          onTap: () => _showSecondaryModificationNotice(context),
         ),
 
         if (Platform.isAndroid) ...[

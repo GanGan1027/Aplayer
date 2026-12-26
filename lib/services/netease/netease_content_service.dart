@@ -506,8 +506,8 @@ class NeteaseContentService {
     );
   }
 
-  /// 我喜欢的音乐：先取用户歌单中 specialType=5 的条目，再取其歌曲。
-  Future<List<Song>> fetchLikedSongs() async {
+  /// 当前账号“我喜欢的音乐”歌单 ID（用户歌单中 specialType=5 的条目）。
+  Future<String> fetchLikedPlaylistId() async {
     if (!NeteaseAuth.instance.isLoggedIn) {
       throw const NeteaseAuthRequiredException();
     }
@@ -549,12 +549,61 @@ class NeteaseContentService {
     if (likedId.isEmpty) {
       throw const NeteaseContentException('未找到“我喜欢的音乐”歌单');
     }
+    return likedId;
+  }
+
+  /// 我喜欢的音乐：先取用户歌单中 specialType=5 的条目，再取其歌曲。
+  Future<List<Song>> fetchLikedSongs() async {
+    final likedId = await fetchLikedPlaylistId();
     final songs = await fetchPlaylistSongs(likedId);
     debugPrint(
-      '[NeteaseContent] liked playlist=$likedId name=${_str(liked?['name'])} '
-      'songs=${songs.length}',
+      '[NeteaseContent] liked playlist=$likedId songs=${songs.length}',
     );
     return songs;
+  }
+
+  /// 添加或移除当前账号“我喜欢的音乐”中的歌曲。
+  ///
+  /// 与 [addSongsToPlaylist] 使用同一写接口：对 specialType=5 的喜欢歌单
+  /// 以 `op=add` / `op=del` 同步，已登录状态才允许写入。
+  Future<void> setSongLiked({
+    required String songId,
+    required bool liked,
+  }) async {
+    if (!NeteaseAuth.instance.isLoggedIn) {
+      throw const NeteaseAuthRequiredException();
+    }
+    final id = songId.trim();
+    if (id.isEmpty) {
+      throw const NeteaseContentException('歌曲 ID 无效');
+    }
+    final likedPlaylistId = await fetchLikedPlaylistId();
+
+    Future<Map<String, dynamic>> request(List<String> trackIds) {
+      return _postForm(
+        '/api/playlist/manipulate/tracks',
+        form: {
+          'op': liked ? 'add' : 'del',
+          'pid': likedPlaylistId,
+          'trackIds': jsonEncode(trackIds),
+          'imme': 'true',
+        },
+      );
+    }
+
+    try {
+      await request([id]);
+    } on NeteaseContentException catch (error) {
+      if (error.code == 512) {
+        await request([id, id]);
+      } else {
+        rethrow;
+      }
+    }
+    debugPrint(
+      '[NeteaseContent] ${liked ? 'like' : 'unlike'} song=$id '
+      'playlist=$likedPlaylistId',
+    );
   }
 
   Song? _songFromRaw(Map<String, dynamic> raw) {

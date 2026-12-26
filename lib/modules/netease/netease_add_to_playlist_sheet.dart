@@ -4,30 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/models/song.dart';
 import '../../services/netease/netease_auth.dart';
 import '../../services/netease/netease_content_service.dart';
+import '../../services/netease/netease_song_id.dart';
 import '../../widgets/smart_artwork_image.dart';
 import '../lx/lx_miuix_ui.dart';
 
-/// 是否为网易云渠道歌曲（LX 音源 `wy`）。
-bool isNeteaseSong(Song song) {
-  final source = (song.lxSource ?? '').trim().toLowerCase();
-  if (source == 'wy') return true;
-  return source.isEmpty && song.id.startsWith('wy_');
-}
-
-/// 从 Song 中取网易云数字歌曲 ID。
-String? neteaseSongIdOf(Song song) {
-  final meta = song.lxMusicInfo?['meta'];
-  if (meta is Map) {
-    final id = meta['songId']?.toString().trim() ?? '';
-    if (id.isNotEmpty) return id;
-  }
-  final id = song.id.trim();
-  if (id.startsWith('wy_')) {
-    final raw = id.substring(3).trim();
-    if (raw.isNotEmpty) return raw;
-  }
-  return null;
-}
+// 保持旧调用方（lx_widgets / comments_view）的 import 兼容。
+export '../../services/netease/netease_song_id.dart'
+    show isNeteaseSong, neteaseSongIdOf;
 
 /// 选择当前网易云账号的在线歌单，把歌曲加进去。
 ///
