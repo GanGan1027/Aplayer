@@ -13,6 +13,7 @@ import '../../services/lx/lx_models.dart';
 import '../../services/lx/lx_music_mapper.dart';
 import '../../services/netease/netease_auth.dart';
 import '../../services/netease/netease_content_service.dart';
+import '../../widgets/frosted_glass.dart';
 import 'lx_miuix_ui.dart';
 import 'lx_widgets.dart';
 import '../netease/netease_launchpad_pages.dart';
@@ -209,12 +210,8 @@ class _LxPlaylistsPageState extends State<LxPlaylistsPage> {
           for (final playlist in _onlinePlaylists)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: mx.MiuixCard(
+              child: _LxGlassCard(
                 cornerRadius: 24,
-                colors: mx.MiuixCardColors(
-                  color: colors.surfaceContainer,
-                  contentColor: colors.onSurfaceContainer,
-                ),
                 onPressed: () => _openOnlinePlaylist(playlist),
                 insideMargin: const EdgeInsets.fromLTRB(14, 12, 6, 12),
                 child: Row(
@@ -355,12 +352,8 @@ class _LxPlaylistsPageState extends State<LxPlaylistsPage> {
         }) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: mx.MiuixCard(
+            child: _LxGlassCard(
               cornerRadius: 18,
-              colors: mx.MiuixCardColors(
-                color: colors.surfaceContainer,
-                contentColor: colors.onSurfaceContainer,
-              ),
               onPressed: () => Navigator.of(sheetContext).pop(value),
               insideMargin: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -516,12 +509,8 @@ class _LxPlaylistsPageState extends State<LxPlaylistsPage> {
                         for (final playlist in playlists)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
-                            child: mx.MiuixCard(
+                            child: _LxGlassCard(
                               cornerRadius: 24,
-                              colors: mx.MiuixCardColors(
-                                color: colors.surfaceContainer,
-                                contentColor: colors.onSurfaceContainer,
-                              ),
                               onPressed: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => LxPlaylistDetailPage(
@@ -733,12 +722,8 @@ class _LxPlaylistDetailPageState extends State<LxPlaylistDetailPage> {
         }) {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: mx.MiuixCard(
+            child: _LxGlassCard(
               cornerRadius: 18,
-              colors: mx.MiuixCardColors(
-                color: colors.surfaceContainer,
-                contentColor: colors.onSurfaceContainer,
-              ),
               onPressed: () => Navigator.of(sheetContext).pop(value),
               insideMargin: const EdgeInsets.symmetric(
                 horizontal: 14,
@@ -970,12 +955,8 @@ class _LxPlaylistDetailPageState extends State<LxPlaylistDetailPage> {
                           padding: const EdgeInsets.only(bottom: 8),
                           child: Opacity(
                             opacity: supported || !song.isOnline ? 1 : 0.62,
-                            child: mx.MiuixCard(
+                            child: _LxGlassCard(
                               cornerRadius: 20,
-                              colors: mx.MiuixCardColors(
-                                color: colors.surfaceContainer,
-                                contentColor: colors.onSurfaceContainer,
-                              ),
                               onPressed: () =>
                                   _play(song, songs: songs, index: index),
                               insideMargin: const EdgeInsets.fromLTRB(
@@ -1076,6 +1057,43 @@ class _LxPlaylistDetailPageState extends State<LxPlaylistDetailPage> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 歌单页 / 操作面板里的可选项卡片：透明 MiuixCard + 磨砂玻璃底。
+///
+/// 不依赖背景图功能；开启时透出模糊背景，关闭时保留半透明玻璃底。
+class _LxGlassCard extends StatelessWidget {
+  const _LxGlassCard({
+    required this.child,
+    required this.cornerRadius,
+    required this.insideMargin,
+    this.onPressed,
+  });
+
+  final Widget child;
+  final double cornerRadius;
+  final EdgeInsetsGeometry insideMargin;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = mx.MiuixTheme.of(context).colors;
+    return FrostedGlass(
+      borderRadius: BorderRadius.circular(cornerRadius),
+      tintColor: colors.surfaceContainer,
+      tintAlpha: 0.48,
+      child: mx.MiuixCard(
+        cornerRadius: cornerRadius,
+        colors: mx.MiuixCardColors(
+          color: Colors.transparent,
+          contentColor: colors.onSurfaceContainer,
+        ),
+        onPressed: onPressed,
+        insideMargin: insideMargin,
+        child: child,
       ),
     );
   }

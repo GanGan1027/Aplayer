@@ -136,9 +136,8 @@ class LaunchPadCard extends StatelessWidget {
         );
 
         final Widget card = Material(
-          // 大色块模式：整卡实色；壁纸模式：透明 Material 叠磨砂玻璃，
-          // 图标浮在玻璃面上。透明 Material 同样承载 ink，水波纹照常可见。
-          color: blockMode ? cs.surfaceContainerLow : Colors.transparent,
+          // 卡片始终用透明 Material 承载 ink，磨砂玻璃由外层 FrostedGlass 负责。
+          color: Colors.transparent,
           // 圆角 + 裁剪让 ink 被卡片轮廓收住，不溢出到邻格。
           borderRadius: AppRadius.lgAll,
           clipBehavior: Clip.antiAlias,
@@ -165,6 +164,10 @@ class LaunchPadCard extends StatelessWidget {
               onLongPress: onLongPressStart,
               onLongPressUp: onLongPressEnd,
               borderRadius: AppRadius.lgAll,
+              // 按下高亮会整卡叠色、让玻璃卡片看起来像「变不透明了」；
+              // 滚动/拖动起始阶段尤其明显。只保留长按进度波纹，去掉高亮。
+              highlightColor: Colors.transparent,
+              hoverColor: Colors.transparent,
               // 长按进度波纹：扩散节奏 = 长按总时长，铺满即动作落地。
               // 不传则回落主题的 InkSparkle（225ms 内就扩散完），
               // 长按过程中看不到任何进度。
@@ -235,13 +238,14 @@ class LaunchPadCard extends StatelessWidget {
             ), // InkWell
           ), // Listener
         ); // Material
-        return wallpaper
-            ? FrostedGlass(
-                borderRadius: AppRadius.lgAll,
-                tintAlpha: 0.36,
-                child: card,
-              )
-            : card;
+        // 无论是否开启背景图功能，选项卡始终是磨砂玻璃：
+        // 有背景图时折射模糊背景，纯色主题下也保留一层半透明玻璃底。
+        return FrostedGlass(
+          borderRadius: AppRadius.lgAll,
+          tintColor: cs.surfaceContainerLow,
+          tintAlpha: 0.48,
+          child: card,
+        );
       },
     ); // LayoutBuilder
   }

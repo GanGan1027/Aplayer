@@ -12,21 +12,26 @@ class FrostedGlass extends StatelessWidget {
     required this.child,
     this.blurRadius = 24.0,
     this.tintAlpha = 0.40,
+    this.tintColor,
     this.borderRadius,
   });
 
   final Widget child;
   final double blurRadius;
   final double tintAlpha;
+
+  /// 叠加色；null = 主题 surface。卡片可用表面容器色，在无背景图时仍可辨。
+  final Color? tintColor;
   final BorderRadius? borderRadius;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final base = tintColor ?? cs.surface;
     Widget glass = BackdropFilter(
       filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
       child: ColoredBox(
-        color: cs.surface.withValues(alpha: tintAlpha),
+        color: base.withValues(alpha: tintAlpha),
         child: child,
       ),
     );

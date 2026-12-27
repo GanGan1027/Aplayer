@@ -7,6 +7,7 @@ import '../../core/layout/page_layout.dart';
 import '../../core/layout/responsive_layout.dart' show gridColumnsForWidth;
 import '../../core/theme/app_dimens.dart';
 import '../../providers/tab_config_provider.dart';
+import '../../widgets/ink/long_press_ripple.dart';
 import '../../widgets/glass/glass_controls.dart';
 import '../../widgets/glass/glass_sheet.dart';
 import '../../widgets/scroll_aware_app_bar.dart';
@@ -148,35 +149,53 @@ class _LaunchPadPageState extends State<LaunchPadPage> {
           ),
         ],
       ),
-      body: ContentWidth(
-        child: CustomScrollView(
-          slivers: [
-            // 液态玻璃：让出顶栏高度（CustomScrollView 不自动消费 padding）。
-            SliverToBoxAdapter(
-              child: SizedBox(height: glassTopContentInset(context)),
-            ),
-            if (unpinned.isNotEmpty) ...[
-              _buildSectionHeader('未固定', unpinned.length, first: true),
-              _buildGrid(tabConfig, unpinned, minColumns),
-            ],
-            if (pinned.isNotEmpty) ...[
-              _buildSectionHeader(
-                '已固定',
-                pinned.length,
-                first: unpinned.isEmpty,
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _cancelCardRippleOnScroll,
+        child: ContentWidth(
+          child: CustomScrollView(
+            slivers: [
+              // 液态玻璃：让出顶栏高度（CustomScrollView 不自动消费 padding）。
+              SliverToBoxAdapter(
+                child: SizedBox(height: glassTopContentInset(context)),
               ),
-              _buildGrid(tabConfig, pinned, minColumns),
-            ],
-            // 玻璃模式下底部还要让出悬浮 Dock 与悬浮播放器（取较大者）。
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: glassBottomContentInset(context, min: 88),
+              if (unpinned.isNotEmpty) ...[
+                _buildSectionHeader('未固定', unpinned.length, first: true),
+                _buildGrid(tabConfig, unpinned, minColumns),
+              ],
+              if (pinned.isNotEmpty) ...[
+                _buildSectionHeader(
+                  '已固定',
+                  pinned.length,
+                  first: unpinned.isEmpty,
+                ),
+                _buildGrid(tabConfig, pinned, minColumns),
+              ],
+              // 玻璃模式下底部还要让出悬浮 Dock 与悬浮播放器（取较大者）。
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: glassBottomContentInset(context, min: 88),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  /// 滚动手势一旦接管，立即收回卡片长按波纹。
+  ///
+  /// 之前只有指针抬起/取消才把 [kLaunchPadCardPressed] 置 false；
+  /// 在卡片上按下后向下滑动时，InkWell 虽已取消 tap，手指却还没抬起，
+  /// 波纹会继续扩散，卡片看起来越来越不透明。滚动通知在任何卡片手势
+  /// 接管时统一取消，长按进程与滚动手势互斥。
+  bool _cancelCardRippleOnScroll(ScrollNotification notification) {
+    if (notification is ScrollStartNotification ||
+        notification is ScrollUpdateNotification ||
+        notification is OverscrollNotification) {
+      kLaunchPadCardPressed.value = false;
+    }
+    return false;
   }
 
   void _showEditSheet() {

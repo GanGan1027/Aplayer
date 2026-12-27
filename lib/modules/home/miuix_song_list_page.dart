@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../core/layout/page_layout.dart';
 import '../../data/models/song.dart';
 import '../../providers/player_provider.dart';
+import '../../widgets/frosted_glass.dart';
 import '../lx/lx_widgets.dart';
 
 /// 底部「播放列表」页：显示当前播放队列，支持切歌、移除与清空。
@@ -89,25 +90,32 @@ class MiuixSongListPage extends StatelessWidget {
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
                       final song = songs[index];
-                      return _QueueSongTile(
-                        song: song,
-                        index: index,
-                        isCurrent: index == state.currentIndex,
-                        playing: index == state.currentIndex && state.playing,
-                        onTap: () {
-                          if (index == state.currentIndex) {
-                            unawaited(
-                              player.isPlaying
-                                  ? player.pause()
-                                  : player.resume(),
-                            );
-                          } else {
-                            unawaited(player.playSongAt(index));
-                          }
-                        },
-                        onRemove: () {
-                          unawaited(player.removeFromPlaylist(index));
-                        },
+                      return FrostedGlass(
+                        borderRadius: BorderRadius.circular(18),
+                        tintColor: index == state.currentIndex
+                            ? colors.primaryContainer
+                            : colors.surfaceContainer,
+                        tintAlpha: 0.48,
+                        child: _QueueSongTile(
+                          song: song,
+                          index: index,
+                          isCurrent: index == state.currentIndex,
+                          playing: index == state.currentIndex && state.playing,
+                          onTap: () {
+                            if (index == state.currentIndex) {
+                              unawaited(
+                                player.isPlaying
+                                    ? player.pause()
+                                    : player.resume(),
+                              );
+                            } else {
+                              unawaited(player.playSongAt(index));
+                            }
+                          },
+                          onRemove: () {
+                            unawaited(player.removeFromPlaylist(index));
+                          },
+                        ),
                       );
                     },
                   ),
@@ -201,9 +209,7 @@ class _QueueSongTile extends StatelessWidget {
     final duration = song.duration.inSeconds > 0 ? song.displayDuration : '';
 
     return Material(
-      color: isCurrent
-          ? colors.primaryContainer.withValues(alpha: 0.7)
-          : colors.surfaceContainer,
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

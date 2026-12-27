@@ -5,6 +5,7 @@ import '../../data/models/song.dart';
 import '../../services/netease/netease_auth.dart';
 import '../../services/netease/netease_content_service.dart';
 import '../../services/netease/netease_song_id.dart';
+import '../../widgets/frosted_glass.dart';
 import '../../widgets/smart_artwork_image.dart';
 import '../lx/lx_miuix_ui.dart';
 
@@ -225,39 +226,44 @@ class _NeteasePlaylistPickerState extends State<_NeteasePlaylistPicker> {
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (_, index) {
                     final playlist = playlists[index];
-                    return mx.MiuixCard(
-                      cornerRadius: 18,
-                      colors: mx.MiuixCardColors(
-                        color: colors.surfaceContainer,
-                        contentColor: colors.onSurfaceContainer,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(playlist),
-                      insideMargin: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 13,
-                      ),
-                      child: Row(
-                        children: [
-                          SmartArtworkImage(
-                            artworkUri: playlist.coverUrl,
-                            size: 44,
-                            borderRadius: 10,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: mx.MiuixText(
-                              playlist.name,
-                              color: colors.onSurfaceContainer,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                    return FrostedGlass(
+                      borderRadius: BorderRadius.circular(18),
+                      tintColor: colors.surfaceContainer,
+                      tintAlpha: 0.48,
+                      child: mx.MiuixCard(
+                        cornerRadius: 18,
+                        colors: mx.MiuixCardColors(
+                          color: Colors.transparent,
+                          contentColor: colors.onSurfaceContainer,
+                        ),
+                        onPressed: () => Navigator.of(context).pop(playlist),
+                        insideMargin: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 13,
+                        ),
+                        child: Row(
+                          children: [
+                            SmartArtworkImage(
+                              artworkUri: playlist.coverUrl,
+                              size: 44,
+                              borderRadius: 10,
                             ),
-                          ),
-                          mx.MiuixText(
-                            '${playlist.trackCount} 首',
-                            color: colors.onSurfaceContainerVariant,
-                            fontSize: 12,
-                          ),
-                        ],
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: mx.MiuixText(
+                                playlist.name,
+                                color: colors.onSurfaceContainer,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            mx.MiuixText(
+                              '${playlist.trackCount} 首',
+                              color: colors.onSurfaceContainerVariant,
+                              fontSize: 12,
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },

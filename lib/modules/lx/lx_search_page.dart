@@ -9,6 +9,7 @@ import '../../providers/lx_provider.dart';
 import '../../providers/player_provider.dart';
 import '../../services/lx/lx_models.dart';
 import '../../services/lx/lx_search_service.dart';
+import '../../widgets/frosted_glass.dart';
 import 'lx_miuix_ui.dart';
 import 'lx_widgets.dart';
 
@@ -641,97 +642,102 @@ class _LxSearchTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Opacity(
         opacity: supported ? 1 : 0.62,
-        child: Material(
-          color: colors.surfaceContainer,
+        child: FrostedGlass(
           borderRadius: BorderRadius.circular(20),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
-              child: Row(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      LxCover(url: song.artworkUri, size: 56, radius: 15),
-                      Positioned(
-                        right: -2,
-                        bottom: -2,
-                        child: Container(
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: colors.surfaceContainer,
-                              width: 2,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.play_arrow_rounded,
-                            size: 14,
-                            color: colors.onPrimary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          tintColor: colors.surfaceContainer,
+          tintAlpha: 0.48,
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 4, 10),
+                child: Row(
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: mx.MiuixText(
-                                song.title,
-                                style: textStyles.headline2,
-                                color: colors.onSurfaceContainer,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                        LxCover(url: song.artworkUri, size: 56, radius: 15),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: colors.primary,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.surfaceContainer,
+                                width: 2,
                               ),
                             ),
-                            const SizedBox(width: 6),
-                            LxSourceBadge(source: source, compact: true),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Row(
-                          children: [
-                            if (!supported) ...[
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 13,
-                                color: colors.error,
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            Expanded(
-                              child: mx.MiuixText(
-                                subtitle.isEmpty ? '未知歌手' : subtitle,
-                                style: textStyles.footnote1,
-                                color: colors.onSurfaceContainerVariant,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                            child: Icon(
+                              Icons.play_arrow_rounded,
+                              size: 14,
+                              color: colors.onPrimary,
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 2),
-                  mx.MiuixIconButton(
-                    onPressed: onAdd,
-                    child: Icon(
-                      Icons.playlist_add_rounded,
-                      color: colors.primary,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: mx.MiuixText(
+                                  song.title,
+                                  style: textStyles.headline2,
+                                  color: colors.onSurfaceContainer,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              LxSourceBadge(source: source, compact: true),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Row(
+                            children: [
+                              if (!supported) ...[
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 13,
+                                  color: colors.error,
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Expanded(
+                                child: mx.MiuixText(
+                                  subtitle.isEmpty ? '未知歌手' : subtitle,
+                                  style: textStyles.footnote1,
+                                  color: colors.onSurfaceContainerVariant,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 2),
+                    mx.MiuixIconButton(
+                      onPressed: onAdd,
+                      child: Icon(
+                        Icons.playlist_add_rounded,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

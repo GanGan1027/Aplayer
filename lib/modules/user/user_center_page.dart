@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/app_toast.dart';
 import '../../services/netease/netease_auth.dart';
+import '../../widgets/frosted_glass.dart';
 import '../netease/netease_launchpad_pages.dart';
 import '../netease/netease_login_page.dart';
 import '../netease/netease_qr_login_page.dart';
@@ -83,7 +84,11 @@ class _UserCenterPageState extends State<UserCenterPage> {
               32 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-              _buildAccountCard(auth, colors, textTheme),
+              _glass(
+                radius: 24,
+                tint: colors.surfaceContainer,
+                child: _buildAccountCard(auth, colors, textTheme),
+              ),
               const SizedBox(height: 20),
               Text(
                 '我的音乐',
@@ -137,6 +142,19 @@ class _UserCenterPageState extends State<UserCenterPage> {
     );
   }
 
+  Widget _glass({
+    required Widget child,
+    required double radius,
+    required Color tint,
+  }) {
+    return FrostedGlass(
+      borderRadius: BorderRadius.circular(radius),
+      tintColor: tint,
+      tintAlpha: 0.48,
+      child: child,
+    );
+  }
+
   Widget _buildAccountCard(
     NeteaseAuth auth,
     ColorScheme colors,
@@ -146,7 +164,7 @@ class _UserCenterPageState extends State<UserCenterPage> {
       return Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: colors.surfaceContainer,
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(24),
         ),
         child: Column(
@@ -192,7 +210,7 @@ class _UserCenterPageState extends State<UserCenterPage> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
       decoration: BoxDecoration(
-        color: colors.surfaceContainer,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
@@ -267,16 +285,28 @@ class _UserCenterPageState extends State<UserCenterPage> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Card(
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: onTap,
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: _glass(
+        radius: 12,
+        tint: colors.surfaceContainerLow,
+        child: Card(
+          elevation: 0,
+          color: Colors.transparent,
+          margin: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: Icon(icon, color: colors.primary),
+            title: Text(title),
+            subtitle: Text(subtitle),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: onTap,
+          ),
+        ),
       ),
     );
   }
