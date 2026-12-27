@@ -2681,7 +2681,9 @@ class _MainLayoutState extends State<_MainLayout>
     if (tabId == 'playlists' || tabId == 'search') return content;
     final bool useGlass =
         Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
-    return useGlass ? FrostedGlass(child: content) : content;
+    return useGlass
+        ? FrostedGlass(child: PageGlassScope(enabled: true, child: content))
+        : content;
   }
 
   /// 词幕连接失败（原生侧重试耗尽 → connect_failed）回调：弹窗提示用户。

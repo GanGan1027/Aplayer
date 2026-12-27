@@ -147,10 +147,14 @@ class _UserCenterPageState extends State<UserCenterPage> {
     required double radius,
     required Color tint,
   }) {
+    final bool hasPageGlass = PageGlassScope.of(context);
+    final bool hasBackgroundImage =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
     return FrostedGlass(
       borderRadius: BorderRadius.circular(radius),
       tintColor: tint,
       tintAlpha: 0.48,
+      blurRadius: (!hasPageGlass && hasBackgroundImage) ? 24 : 0,
       child: child,
     );
   }

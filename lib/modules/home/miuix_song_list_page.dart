@@ -37,6 +37,10 @@ class MiuixSongListPage extends StatelessWidget {
     final sideInset = screenWidth > contentWidth
         ? (screenWidth - contentWidth) / 2
         : 0.0;
+    final bool hasPageGlass = PageGlassScope.of(context);
+    final bool hasBackgroundImage =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
+    final bool needsOwnBlur = !hasPageGlass && hasBackgroundImage;
 
     return Scaffold(
       appBar: AppBar(
@@ -96,6 +100,7 @@ class MiuixSongListPage extends StatelessWidget {
                             ? colors.primaryContainer
                             : colors.surfaceContainer,
                         tintAlpha: 0.48,
+                        blurRadius: needsOwnBlur ? 24 : 0,
                         child: _QueueSongTile(
                           song: song,
                           index: index,

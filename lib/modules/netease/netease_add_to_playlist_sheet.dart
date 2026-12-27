@@ -230,6 +230,8 @@ class _NeteasePlaylistPickerState extends State<_NeteasePlaylistPicker> {
                       borderRadius: BorderRadius.circular(18),
                       tintColor: colors.surfaceContainer,
                       tintAlpha: 0.48,
+                      // 弹层背景本身是实色，卡片不再叠第二层模糊。
+                      blurRadius: 0,
                       child: mx.MiuixCard(
                         cornerRadius: 18,
                         colors: mx.MiuixCardColors(

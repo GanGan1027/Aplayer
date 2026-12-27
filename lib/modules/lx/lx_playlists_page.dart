@@ -1081,10 +1081,13 @@ class _LxGlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = mx.MiuixTheme.of(context).colors;
+    final bool hasBackgroundImage =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
     return FrostedGlass(
       borderRadius: BorderRadius.circular(cornerRadius),
       tintColor: colors.surfaceContainer,
       tintAlpha: 0.48,
+      blurRadius: hasBackgroundImage ? 24 : 0,
       child: mx.MiuixCard(
         cornerRadius: cornerRadius,
         colors: mx.MiuixCardColors(

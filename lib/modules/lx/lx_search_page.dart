@@ -631,6 +631,8 @@ class _LxSearchTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = mx.MiuixTheme.of(context).colors;
     final textStyles = mx.MiuixTheme.of(context).textStyles;
+    final bool hasBackgroundImage =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
     final source = song.lxSource ?? '';
     final subtitle = [
       if (song.artist.trim().isNotEmpty) song.artist.trim(),
@@ -646,6 +648,7 @@ class _LxSearchTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           tintColor: colors.surfaceContainer,
           tintAlpha: 0.48,
+          blurRadius: hasBackgroundImage ? 24 : 0,
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(20),

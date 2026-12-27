@@ -89,6 +89,10 @@ class LaunchPadCard extends StatelessWidget {
     // 关自定义壁纸 → 「大色块」样式：整卡 surfaceContainerLow 实色块、
     // 图标 36 基准 + primary 着色；开壁纸 → 透明浮图标（壁纸透出）。
     final blockMode = !wallpaper;
+    final bool hasPageGlass = PageGlassScope.of(context);
+    final bool hasBackgroundImage =
+        Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
+    final bool needsOwnBlur = !hasPageGlass && hasBackgroundImage;
 
     // 图标倍数按平台：Android 1.25x、Windows 2x，其余 1x（仅壁纸模式生效）。
     final iconFactor = Platform.isAndroid
@@ -240,13 +244,69 @@ class LaunchPadCard extends StatelessWidget {
         ); // Material
         // 无论是否开启背景图功能，选项卡始终是磨砂玻璃：
         // 有背景图时折射模糊背景，纯色主题下也保留一层半透明玻璃底。
-        return FrostedGlass(
-          borderRadius: AppRadius.lgAll,
-          tintColor: cs.surfaceContainerLow,
-          tintAlpha: 0.48,
-          child: card,
+        return _CardDragCancelTracker(
+          onCancel: onLongPressEnd,
+          child: FrostedGlass(
+            borderRadius: AppRadius.lgAll,
+            tintColor: cs.surfaceContainerLow,
+            tintAlpha: 0.48,
+            blurRadius: needsOwnBlur ? 24 : 0,
+            child: card,
+          ),
         );
       },
     ); // LayoutBuilder
+  }
+}
+
+/// 卡片上按住后滑动时，即使页面不能滚动，也要立刻取消长按波纹。
+///
+/// 仅靠页面滚动通知不够：内容不满一屏时 CustomScrollView 不接管手势，
+/// 指针未抬起会让长按进度波纹继续扩散，卡片看起来像在闪/变不透明。
+class _CardDragCancelTracker extends StatefulWidget {
+  const _CardDragCancelTracker({required this.child, this.onCancel});
+
+  final Widget child;
+  final VoidCallback? onCancel;
+
+  @override
+  State<_CardDragCancelTracker> createState() => _CardDragCancelTrackerState();
+}
+
+class _CardDragCancelTrackerState extends State<_CardDragCancelTracker> {
+  static const double _dragSlop = 18.0;
+
+  Offset? _downPosition;
+  bool _cancelled = false;
+
+  void _handleDown(PointerDownEvent event) {
+    _downPosition = event.position;
+    _cancelled = false;
+  }
+
+  void _handleMove(PointerMoveEvent event) {
+    final down = _downPosition;
+    if (down == null || _cancelled) return;
+    if ((event.position - down).distance <= _dragSlop) return;
+    _cancelled = true;
+    kLaunchPadCardPressed.value = false;
+    widget.onCancel?.call();
+  }
+
+  void _handleEnd(PointerEvent event) {
+    _downPosition = null;
+    _cancelled = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.deferToChild,
+      onPointerDown: _handleDown,
+      onPointerMove: _handleMove,
+      onPointerUp: _handleEnd,
+      onPointerCancel: _handleEnd,
+      child: widget.child,
+    );
   }
 }

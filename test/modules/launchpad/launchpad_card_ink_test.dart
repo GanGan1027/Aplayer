@@ -629,4 +629,36 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
   });
+
+  testWidgets('页面内容不满一屏时，在卡片上拖动也会立即取消长按波纹', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      buildPage(
+        LaunchPadPage(
+          onTabSelected: (_) {},
+          onTabEnabled: (_) {},
+          onTabUnpinned: (_) {},
+          onTabOpened: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(tester.getCenter(cards().first));
+    await holdFor(tester, 100);
+    expect(kLaunchPadCardPressed.value, isTrue);
+
+    // 此时页面可能没有可滚动距离，页面滚动通知不会出现；
+    // 卡片自己的拖拽跟踪必须在位移超过阈值时直接取消波纹。
+    await gesture.moveBy(const Offset(0, 100));
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(kLaunchPadCardPressed.value, isFalse);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
 }

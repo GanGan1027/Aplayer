@@ -2,6 +2,29 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+/// 标记当前页面已经有整页磨砂层。
+///
+/// 页面已有整页模糊时，页面内的卡片只需要半透明底色，不再各自套
+/// `BackdropFilter`；嵌套模糊在滚动时容易出现闪烁，而且开销更大。
+class PageGlassScope extends InheritedWidget {
+  const PageGlassScope({
+    super.key,
+    required this.enabled,
+    required super.child,
+  });
+
+  final bool enabled;
+
+  static bool of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<PageGlassScope>();
+    return scope?.enabled ?? false;
+  }
+
+  @override
+  bool updateShouldNotify(PageGlassScope oldWidget) =>
+      enabled != oldWidget.enabled;
+}
+
 /// 磨砂玻璃面：在背景之上做模糊并叠一层主题 surface 的薄 tint。
 ///
 /// 用于开启背景图时的主界面标签页，以及 LaunchPad 卡片。
@@ -28,17 +51,24 @@ class FrostedGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final base = tintColor ?? cs.surface;
-    Widget glass = BackdropFilter(
-      filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
-      child: ColoredBox(
-        color: base.withValues(alpha: tintAlpha),
-        child: child,
-      ),
+    Widget glass = ColoredBox(
+      color: base.withValues(alpha: tintAlpha),
+      child: child,
     );
+    if (blurRadius > 0) {
+      glass = BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
+        child: glass,
+      );
+    }
     if (borderRadius != null) {
       glass = ClipRRect(borderRadius: borderRadius!, child: glass);
     } else {
       glass = ClipRect(child: glass);
+    }
+    if (blurRadius > 0) {
+      // BackdropFilter 单独成层，避免滚动时整页重绘造成玻璃闪一下。
+      glass = RepaintBoundary(child: glass);
     }
     return glass;
   }
