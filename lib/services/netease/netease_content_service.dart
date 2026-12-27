@@ -562,6 +562,46 @@ class NeteaseContentService {
     return songs;
   }
 
+  /// 直接从网易云解析歌曲播放地址。
+  ///
+  /// 优先走官方 `/api/song/enhance/player/url/v1`，带登录 Cookie 时可拿到账号
+  /// 对应音质；失败返回 null，由调用方回退到 LX 音源脚本。
+  Future<String?> fetchSongUrl({
+    required String songId,
+    required String level,
+    String encodeType = 'mp3',
+  }) async {
+    final id = songId.trim();
+    if (id.isEmpty) return null;
+    try {
+      final json = await _postForm(
+        '/api/song/enhance/player/url/v1',
+        form: {'ids': '[$id]', 'level': level, 'encodeType': encodeType},
+      );
+      final data = json['data'];
+      if (data is List && data.isNotEmpty) {
+        final first = data.first;
+        if (first is Map) {
+          final code = first['code'];
+          if (code is num && code != 200) return null;
+          // VIP 账号不可用或未登录时官方接口会返回 30 秒试听片段。
+          // 试听地址不能当成正式播放源，交给调用方回退到 LX 音源。
+          final trial = first['freeTrialInfo'];
+          if ((trial is Map && trial.isNotEmpty) ||
+              (trial is List && trial.isNotEmpty)) {
+            debugPrint('[NeteaseContent] 直链是试听片段，回退音源 song=$id');
+            return null;
+          }
+          final url = first['url']?.toString().trim() ?? '';
+          if (url.isNotEmpty) return url;
+        }
+      }
+    } catch (error) {
+      debugPrint('[NeteaseContent] 直链解析失败 song=$id: $error');
+    }
+    return null;
+  }
+
   /// 添加或移除当前账号“我喜欢的音乐”中的歌曲。
   Future<void> setSongLiked({
     required String songId,

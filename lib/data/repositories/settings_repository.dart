@@ -2630,6 +2630,21 @@ class SettingsRepository {
     await prefs.setBool(_keyAutoMatchOnlineInfo, value);
   }
 
+  // ===== 在线歌曲音频缓存 =====
+  static const String audioAutoCacheEnabledPreferenceKey =
+      'settings_audio_auto_cache_enabled';
+
+  /// 播放时自动缓存：默认关闭；开启后播放会额外下载一份音频，手动缓存不受影响。
+  Future<bool> getAudioAutoCacheEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(audioAutoCacheEnabledPreferenceKey) ?? false;
+  }
+
+  Future<void> setAudioAutoCacheEnabled(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(audioAutoCacheEnabledPreferenceKey, value);
+  }
+
   // ===== 专辑动态封面 =====
   static const String _keyDynamicAlbumCover = 'settings_dynamic_album_cover';
   static const String _keyDynamicAlbumCoverOnMobile =

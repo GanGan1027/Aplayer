@@ -75,6 +75,7 @@ import '../../providers/favorites_provider.dart';
 import '../../data/repositories/song_match_repository.dart';
 import '../../providers/song_match_provider.dart';
 import '../../providers/local_favorites_provider.dart';
+import '../../services/netease/netease_song_id.dart';
 import '../../providers/player_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/comment_display_provider.dart';
@@ -4960,13 +4961,15 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
     const double amProgressBarStroke = 2.0;
     final skipStrokeWidth = amProgressBarStroke * 2 * 24 / skipIconSize;
     final song = playerProvider.currentSong;
-    // 根据歌曲来源（本地/在线）选择对应的收藏 Provider
-    final isOnline = song is Song && song.isOnline;
+    // 根据歌曲来源选择收藏 Provider；网易云歌曲（包括 LX 映射的 wy 歌曲）
+    // 统一走云端收藏，避免 ID 前缀不同导致红心状态失配。
+    final isNetease = song is Song && neteaseSongIdOf(song) != null;
+    final useCloudFavorites = song is Song && (song.isOnline || isNetease);
     // 云盘歌曲不显示红心（Song.supportsLibraryWrite：云盘 hash 写不进「我喜欢」）。
     final canFavorite = song is Song && song.supportsLibraryWrite;
     final isFavorited =
         song != null &&
-        (isOnline
+        (useCloudFavorites
             ? context.watch<FavoritesProvider>().isFavorite(song.id)
             : context.watch<LocalFavoritesProvider>().isFavorite(song.id));
 
@@ -5040,7 +5043,7 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
                         } else {
                           AppHaptics.heavy(HapticCategory.transport);
                         }
-                        if (isOnline) {
+                        if (useCloudFavorites) {
                           context.read<FavoritesProvider>().toggleFavorite(
                             song,
                           );
@@ -5700,6 +5703,17 @@ class _AmStyleFullPlayerState extends State<AmStyleFullPlayer>
                     _openLyricsShare();
                   },
                 ),
+                if (song.isOnline)
+                  ListTile(
+                    leading: const Icon(Icons.download_rounded),
+                    title: const Text('缓存到本地'),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      unawaited(
+                        context.read<PlayerProvider>().cacheCurrentSong(),
+                      );
+                    },
+                  ),
                 // 歌曲信息：安卓手机入口已移进「播放与输出」面板输出页的
                 // 「USB 独占」行（supportsUsbExclusive 门控，见
                 // playback_center_sheet.dart 的 UsbExclusiveTrayRow）；

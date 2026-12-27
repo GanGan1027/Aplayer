@@ -28,6 +28,7 @@ import 'core/glass/glass_localizations.dart';
 import 'core/glass/glass_mode.dart';
 import 'core/glass/glass_style.dart';
 import 'core/layout/adaptive_navigator.dart';
+import 'core/layout/app_scroll_behavior.dart';
 import 'core/layout/desktop_shell.dart';
 import 'core/layout/ime_collapse.dart';
 import 'core/layout/page_layout.dart';
@@ -236,7 +237,23 @@ class MyApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(create: (_) => RemoteStorageProvider()),
         // 兼容层：自定义音源仓库、.lxmc 歌单与导入/导出状态。
-        ChangeNotifierProvider(create: (_) => LxProvider()),
+        ChangeNotifierProvider(
+          lazy: false,
+          create: (_) {
+            final provider = LxProvider();
+            if (!kIsWeb && Platform.isAndroid) {
+              // 等根部的 LxWebHost 先完成 WebView 挂载，再加载已导入的 LX 音源。
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                unawaited(
+                  provider.ensureLoaded().catchError((Object error) {
+                    debugPrint('[App] 预加载 LX 音源失败: $error');
+                  }),
+                );
+              });
+            }
+            return provider;
+          },
+        ),
         // 本地听歌统计（本地库 play_records 聚合，不依赖登录态）。
         ChangeNotifierProvider(create: (_) => LocalListenStatsProvider()),
         ChangeNotifierProvider(create: (_) => FavoritesProvider()),
@@ -817,6 +834,7 @@ class _AppViewState extends State<_AppView> {
       child: MaterialApp(
         title: 'Aplayer',
         debugShowCheckedModeBanner: false,
+        scrollBehavior: const AppScrollBehavior(),
         // prism（液态玻璃）组件自带文案（搜索框 / 上下文菜单等）必须能取到
         // UiLocalizations，否则会 assert。Material / Widgets 本地化显式补全：
         // 自定义 delegates 列表会**替换** MaterialApp 的默认委托（不是合并），

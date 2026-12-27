@@ -105,6 +105,15 @@ class _NeteaseSongsPageState extends State<NeteaseSongsPage> {
   Future<void> _play(Song song, int index) async {
     final lxProvider = context.read<LxProvider>();
     final player = context.read<PlayerProvider>();
+    try {
+      await lxProvider.ensureLoaded();
+    } catch (error) {
+      if (mounted) {
+        showLxMiuixMessage(context, '音源初始化失败：$error', long: true);
+      }
+      return;
+    }
+    if (!mounted) return;
     if (!lxProvider.supportsSource(song.lxSource ?? 'wy')) {
       showLxMiuixMessage(
         context,
@@ -127,6 +136,15 @@ class _NeteaseSongsPageState extends State<NeteaseSongsPage> {
   Future<void> _playAll() async {
     final lxProvider = context.read<LxProvider>();
     final player = context.read<PlayerProvider>();
+    try {
+      await lxProvider.ensureLoaded();
+    } catch (error) {
+      if (mounted) {
+        showLxMiuixMessage(context, '音源初始化失败：$error', long: true);
+      }
+      return;
+    }
+    if (!mounted) return;
     final playable = _songs
         .where(
           (song) =>

@@ -2,6 +2,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/glass/frosted_glass_opacity.dart';
+
 /// 标记当前页面已经有整页磨砂层。
 ///
 /// 页面已有整页模糊时，页面内的卡片只需要半透明底色，不再各自套
@@ -49,27 +51,35 @@ class FrostedGlass extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final base = tintColor ?? cs.surface;
-    Widget glass = ColoredBox(
-      color: base.withValues(alpha: tintAlpha),
-      child: child,
+    return ValueListenableBuilder<double>(
+      valueListenable: FrostedGlassOpacity.instance,
+      builder: (context, opacityScale, _) {
+        final cs = Theme.of(context).colorScheme;
+        final base = tintColor ?? cs.surface;
+        final double effectiveTintAlpha = (tintAlpha * opacityScale)
+            .clamp(0.0, 1.0)
+            .toDouble();
+        Widget glass = ColoredBox(
+          color: base.withValues(alpha: effectiveTintAlpha),
+          child: child,
+        );
+        if (blurRadius > 0) {
+          glass = BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
+            child: glass,
+          );
+        }
+        if (borderRadius != null) {
+          glass = ClipRRect(borderRadius: borderRadius!, child: glass);
+        } else {
+          glass = ClipRect(child: glass);
+        }
+        if (blurRadius > 0) {
+          // BackdropFilter 单独成层，避免滚动时整页重绘造成玻璃闪一下。
+          glass = RepaintBoundary(child: glass);
+        }
+        return glass;
+      },
     );
-    if (blurRadius > 0) {
-      glass = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
-        child: glass,
-      );
-    }
-    if (borderRadius != null) {
-      glass = ClipRRect(borderRadius: borderRadius!, child: glass);
-    } else {
-      glass = ClipRect(child: glass);
-    }
-    if (blurRadius > 0) {
-      // BackdropFilter 单独成层，避免滚动时整页重绘造成玻璃闪一下。
-      glass = RepaintBoundary(child: glass);
-    }
-    return glass;
   }
 }

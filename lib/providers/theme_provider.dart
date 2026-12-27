@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/glass/frosted_glass_opacity.dart';
 import '../core/layout/ui_density.dart';
 import '../core/services/custom_font_loader.dart';
 import '../core/theme/app_theme.dart';
@@ -209,6 +210,7 @@ class ThemeProvider extends ChangeNotifier {
   double get backgroundBlur => _backgroundBlur;
   double get amPlayerBlur => _amPlayerBlur;
   double get backgroundOpacity => _backgroundOpacity;
+  double get frostedGlassOpacity => FrostedGlassOpacity.instance.opacity;
   bool get useBackgroundMonet => _useBackgroundMonet;
   bool get useTextShadow => _useTextShadow;
   double get textShadowBlur => _textShadowBlur;
@@ -978,6 +980,10 @@ class ThemeProvider extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble(_bgOpacityKey, clamped);
   }
+
+  /// 兼容旧调用：实际值由独立持久化的 [FrostedGlassOpacity] 管理。
+  Future<void> setFrostedGlassOpacity(double opacity) =>
+      FrostedGlassOpacity.instance.setOpacity(opacity);
 
   /// 更新背景图片提取的主色（由 app.dart 桥接在路径变化后调用）。
   ///

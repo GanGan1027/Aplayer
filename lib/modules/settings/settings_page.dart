@@ -14,6 +14,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/services/developer_options.dart';
+import '../../core/services/song_cache_service.dart';
 import '../../core/services/usb_audio_service.dart';
 import '../../core/services/stem_separation_service.dart';
 import '../../core/services/windows_window_controls.dart';
@@ -62,11 +63,13 @@ import '../../core/navigation/back_intent.dart';
 import '../../core/navigation/back_target_registry.dart';
 import '../../core/navigation/predictive_back_style.dart';
 import '../../core/navigation/predictive_back_transition_builder.dart';
+import '../../core/glass/frosted_glass_opacity.dart';
 import '../../core/glass/glass_mode.dart';
 import '../../core/glass/glass_style.dart';
 import '../../widgets/glass/glass_controls.dart';
 import '../../widgets/glass/glass_dialog.dart';
 import '../../widgets/glass/glass_sheet.dart';
+import '../../widgets/frosted_glass.dart';
 import '../../widgets/glass_floating_header.dart';
 // prism 只用于玻璃质量档枚举（与 material_ui 大量重名，必须前缀导入）。
 import 'package:prism_ui/prism_ui.dart' as prism;
@@ -357,6 +360,9 @@ class _SettingsPageState extends State<SettingsPage>
   bool _depthCoverNeuralInpaint = true;
   // 深度图缓存占用（字节，仅统计可重建的分层/深度图）
   int _depthCacheBytes = 0;
+  bool _audioAutoCacheEnabled = false;
+  int _audioCacheCount = 0;
+  int _audioCacheBytes = 0;
   // 魅族 Flyme 状态栏歌词：仅 Flyme 设备显示（原生把歌词贴到媒体通知 tickerText 上）
   bool _flymeStatusBarLyricEnabled = false;
   bool _flymeStatusBarLyricSupported = false;
@@ -542,6 +548,7 @@ class _SettingsPageState extends State<SettingsPage>
       duration: const Duration(milliseconds: 220),
     );
     _loadSettings();
+    _loadAudioCacheSettings();
     DeveloperOptions.instance.addListener(_onDeveloperOptionsChanged);
     _loadVersion();
     unawaited(_loadRecentEntries());
@@ -2065,7 +2072,7 @@ class _SettingsPageState extends State<SettingsPage>
     SettingsCategory(
       title: '外观',
       icon: Icons.palette_outlined,
-      description: '主题与配色、背景与液态玻璃外观',
+      description: '主题与配色、背景、雾透玻璃与液态玻璃外观',
       group: SettingsGroup.interface,
       subpages: [
         SettingsSubpage(
@@ -2079,6 +2086,12 @@ class _SettingsPageState extends State<SettingsPage>
           icon: Icons.wallpaper_outlined,
           description: '当前歌曲封面/自定义背景图、模糊与文字可读性（明暗自动适应）',
           builder: _buildBackgroundSubpage,
+        ),
+        SettingsSubpage(
+          title: '雾透玻璃',
+          icon: Icons.opacity_rounded,
+          description: '调整磨砂玻璃卡片与页面玻璃的底色透明度',
+          builder: _buildFrostedGlassSubpage,
         ),
         // search-sub: 液态玻璃 玻璃 自定义 档位 标准 极致 折射 高光 模糊 liquid glass custom
         SettingsSubpage(
@@ -4897,6 +4910,124 @@ class _SettingsPageState extends State<SettingsPage>
           },
         ),
       ],
+    );
+  }
+
+  /// 「雾透玻璃」三级子页：调整磨砂玻璃底色透明度。
+  Widget _buildFrostedGlassSubpage(ColorScheme colorScheme) {
+    return ValueListenableBuilder<double>(
+      valueListenable: FrostedGlassOpacity.instance,
+      builder: (context, opacity, _) {
+        final percent = '${(opacity * 100).round()}%';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildGroupLabel('雾透玻璃', colorScheme, first: true),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: ClipRRect(
+                borderRadius: AppRadius.lgAll,
+                child: SizedBox(
+                  height: 150,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.asset(kDefaultWallpaperAsset, fit: BoxFit.cover),
+                      Center(
+                        child: FrostedGlass(
+                          borderRadius: AppRadius.lgAll,
+                          tintColor: colorScheme.surfaceContainerLow,
+                          tintAlpha: 0.48,
+                          child: SizedBox(
+                            width: 210,
+                            height: 82,
+                            child: Center(
+                              child: Text(
+                                '磨砂玻璃预览',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: Text(
+                '数值越低，玻璃底色越淡，背景越明显；100% 为当前完整磨砂效果。',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  height: 1.5,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.opacity_rounded,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const Gap(AppSpacing.md),
+                  Expanded(
+                    child: kTvBuild
+                        ? RemoteSlider(
+                            value: opacity,
+                            min: 0.0,
+                            max: 1.0,
+                            label: percent,
+                            onChanged: (v) => unawaited(
+                              FrostedGlassOpacity.instance.setOpacity(v),
+                            ),
+                          )
+                        : A11ySlider(
+                            semanticLabel: '雾透玻璃透明度',
+                            value: opacity,
+                            min: 0.0,
+                            max: 1.0,
+                            label: percent,
+                            onChanged: (v) => unawaited(
+                              FrostedGlassOpacity.instance.setOpacity(v),
+                            ),
+                          ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      percent,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (opacity < 1.0)
+              SettingsMiuixListTile(
+                leading: const Icon(Icons.restart_alt_rounded),
+                title: const Text('恢复默认透明度'),
+                subtitle: const Text('恢复为 100%'),
+                onTap: () =>
+                    unawaited(FrostedGlassOpacity.instance.setOpacity(1.0)),
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -8124,10 +8255,30 @@ class _SettingsPageState extends State<SettingsPage>
 
   /// 缓存与数据（已并入原「在线音乐」二级页的内容）。
   Widget _buildCacheSection(ColorScheme colorScheme) {
+    final audioCacheLabel = _audioCacheBytes <= 0
+        ? '暂无音频缓存'
+        : '已缓存 $_audioCacheCount 个文件 · '
+              '${(_audioCacheBytes / 1048576).toStringAsFixed(1)} MB';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildGroupLabel('存储维护', colorScheme, first: true),
+        // search: 缓存 自动缓存 离线
+        SettingsMiuixSwitchTile(
+          title: const Text('播放时自动缓存'),
+          subtitle: const Text('播放在线歌曲时额外保存一份到本地，会占用更多流量和存储'),
+          value: _audioAutoCacheEnabled,
+          onChanged: _setAudioAutoCacheEnabled,
+        ),
+        SettingsMiuixListTile(
+          title: const Text('音频缓存'),
+          subtitle: Text(audioCacheLabel),
+          leading: Icon(
+            Icons.download_done_rounded,
+            color: colorScheme.primary,
+          ),
+          onTap: _audioCacheBytes > 0 ? _showClearAudioCacheDialog : null,
+        ),
         // search: 缓存 清除
         SettingsMiuixListTile(
           title: const Text('清除缓存'),
@@ -8136,6 +8287,43 @@ class _SettingsPageState extends State<SettingsPage>
         ),
       ],
     );
+  }
+
+  Future<void> _loadAudioCacheSettings() async {
+    try {
+      final enabled = await _settingsRepository.getAudioAutoCacheEnabled();
+      final stats = await SongCacheService.instance.stats();
+      if (!mounted) return;
+      setState(() {
+        _audioAutoCacheEnabled = enabled;
+        _audioCacheCount = stats.count;
+        _audioCacheBytes = stats.bytes;
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _setAudioAutoCacheEnabled(bool value) async {
+    setState(() => _audioAutoCacheEnabled = value);
+    await _settingsRepository.setAudioAutoCacheEnabled(value);
+  }
+
+  Future<void> _showClearAudioCacheDialog() async {
+    final confirmed = await showGlassConfirmDialog(
+      context: context,
+      title: '清除音频缓存',
+      content: '将删除所有已缓存的歌曲音频，之后重新播放时需要联网。',
+      confirmText: '清除',
+      destructive: true,
+      filled: false,
+    );
+    if (confirmed != true || !mounted) return;
+    await SongCacheService.instance.clear();
+    if (!mounted) return;
+    setState(() {
+      _audioCacheCount = 0;
+      _audioCacheBytes = 0;
+    });
+    showToast('音频缓存已清除');
   }
 
   Future<void> _confirmResetAllSettings() async {
@@ -8204,7 +8392,7 @@ class _SettingsPageState extends State<SettingsPage>
           child: Text(
             'Aplayer 是基于 zzyoxml/md3Music 的二次修改版本（二改版）。\n\n'
             '· 本应用不是上游官方版本，也不代表原作者或任何音乐服务平台的观点、授权或认可。\n'
-            '· 正式版不内置任何 LX 音源脚本；在线内容播放需要用户自行导入其有权使用的音源。\n'
+            '· 当前为正式版，不内置任何音源脚本；在线播放需在「设置 → 音源管理」自行导入并启用音源。\n'
             '· 原项目版权、许可与署名归原作者及原贡献者所有，修改部分按相同许可证分发。\n\n'
             '源码仓库：https://github.com/GanGan1027/Aplayer',
           ),
@@ -8234,7 +8422,7 @@ class _SettingsPageState extends State<SettingsPage>
         ),
         SettingsMiuixListTile(
           title: const Text('二改声明'),
-          subtitle: const Text('基于 md3Music · 不内置音源'),
+          subtitle: const Text('基于 md3Music'),
           leading: const Icon(Icons.edit_note_outlined),
           trailing: const Icon(Icons.chevron_right, size: 18),
           onTap: () => _showSecondaryModificationNotice(context),
@@ -8400,6 +8588,14 @@ class _SettingsPageState extends State<SettingsPage>
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('discover_last_date');
       _settingsRepository.setCacheSize(0);
+      // 4. 清理音频缓存
+      await SongCacheService.instance.clear();
+      if (mounted) {
+        setState(() {
+          _audioCacheCount = 0;
+          _audioCacheBytes = 0;
+        });
+      }
     } catch (e) {
       debugPrint('Clear cache error: $e');
     }

@@ -49,6 +49,7 @@ import '../core/services/remote/playback_headers.dart';
 import '../core/services/remote/remote_download_cache.dart';
 import '../core/services/remote/remote_storage_config.dart';
 import '../core/services/remote/remote_storage_repository.dart';
+import '../core/services/song_cache_service.dart';
 import '../core/services/volume_normalization_service.dart';
 import '../data/models/song.dart';
 import '../modules/player/comments_view.dart';
@@ -56,6 +57,8 @@ import '../core/utils/app_toast.dart';
 import '../core/utils/audio_format_utils.dart';
 import '../core/utils/local_lyric_loader.dart';
 import '../core/utils/lyric_identity.dart';
+import '../services/netease/netease_content_service.dart';
+import '../services/netease/netease_song_id.dart';
 import '../utils/live_filter.dart';
 import '../data/repositories/history_repository.dart';
 import '../data/repositories/player_state_repository.dart';
@@ -1238,6 +1241,45 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
 
   AudioQuality get audioQuality => _audioQuality;
   String get audioQualityLabel => _audioQuality.label;
+
+  /// 手动缓存当前在线歌曲。已缓存时直接提示，不重复下载。
+  Future<void> cacheCurrentSong() async {
+    final song = _currentSong;
+    if (song == null) {
+      showToast('当前没有播放歌曲');
+      return;
+    }
+    if (!song.isOnline) {
+      showToast('本地歌曲已在本地');
+      return;
+    }
+    final quality = _actualPlayingQuality ?? _audioQuality.value;
+    final cached = await SongCacheService.instance.lookup(song.id, quality);
+    if (_isDisposed) return;
+    if (cached != null) {
+      showToast('已缓存到本地');
+      return;
+    }
+    final url = song.url;
+    if (url == null ||
+        url.isEmpty ||
+        !(url.startsWith('http://') || url.startsWith('https://'))) {
+      showToast('当前歌曲还没有可缓存的播放地址');
+      return;
+    }
+    showToast('开始缓存：${song.displayName}');
+    final entry = await SongCacheService.instance.cacheSong(
+      song: song,
+      quality: quality,
+      url: url,
+    );
+    if (_isDisposed) return;
+    if (entry != null) {
+      showToast('已缓存到本地');
+    } else {
+      showToast('缓存失败，请稍后重试', long: true);
+    }
+  }
 
   /// 睡眠定时剩余时间（null = 未启用倒计时）。
   ///
@@ -4802,6 +4844,31 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// 通过已导入的 LX 自定义源解析当前 LX 歌曲的播放地址，并写回当前曲/队列。
+  /// 网易云直链兜底：音源脚本暂时不可用时，用公开外链保证非 VIP 歌曲还能播。
+  String? _neteaseOuterUrl(Song song) {
+    final id = neteaseSongIdOf(song);
+    if (id == null) return null;
+    return 'https://music.163.com/song/media/outer/url?id=$id.mp3';
+  }
+
+  String _neteaseLevelForQuality(String quality) {
+    switch (quality) {
+      case '128':
+        return 'standard';
+      case '320':
+        return 'exhigh';
+      case 'flac':
+        return 'lossless';
+      case 'high':
+        return 'hires';
+      default:
+        return 'exhigh';
+    }
+  }
+
+  String _neteaseEncodeTypeForQuality(String quality) =>
+      quality == 'flac' || quality == 'high' ? 'flac' : 'mp3';
+
   Future<bool> _resolveLxCurrentSong(
     Song song, {
     required int playbackRequest,
@@ -4816,6 +4883,85 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       song: song,
       outcome: 'lx_source',
     );
+    // 离线/缓存优先：已缓存时直接使用本地文件，不再请求音源解析。
+    final cachedPath = await PlayerProvider.resolveLocalAudioPath?.call(
+      song.id,
+      _audioQuality.value,
+    );
+    if (!_isPlaybackRequestCurrent(request) || _currentSong?.id != song.id) {
+      _isResolvingUrl = false;
+      notifyListeners();
+      return false;
+    }
+    if (cachedPath != null) {
+      final resolvedSong = song.copyWith(url: Uri.file(cachedPath).toString());
+      _actualPlayingQuality = _audioQuality.value;
+      _currentSong = resolvedSong;
+      if (_currentIndex >= 0 &&
+          _currentIndex < _playlist.length &&
+          _playlist[_currentIndex].id == song.id) {
+        _playlist[_currentIndex] = resolvedSong;
+      } else {
+        final index = _playlist.indexWhere((item) => item.id == song.id);
+        if (index >= 0) _playlist[index] = resolvedSong;
+      }
+      _logPlaybackEvent(
+        'url.resolve.end',
+        request: request,
+        song: resolvedSong,
+        elapsed: timer.elapsed,
+        outcome: 'cached',
+      );
+      _isResolvingUrl = false;
+      notifyListeners();
+      return true;
+    }
+    // 网易云歌曲优先走官方播放地址接口，通常几十毫秒返回；第三方音源脚本
+    // 可能依赖慢/不可用的外部 API，作为失败后的回退。
+    final neteaseId = neteaseSongIdOf(song);
+    if (neteaseId != null) {
+      final directUrl = await NeteaseContentService.instance
+          .fetchSongUrl(
+            songId: neteaseId,
+            level: _neteaseLevelForQuality(_audioQuality.value),
+            encodeType: _neteaseEncodeTypeForQuality(_audioQuality.value),
+          )
+          .timeout(const Duration(seconds: 3), onTimeout: () => null);
+      if (!_isPlaybackRequestCurrent(request) || _currentSong?.id != song.id) {
+        _isResolvingUrl = false;
+        notifyListeners();
+        return false;
+      }
+      if (directUrl != null && directUrl.isNotEmpty) {
+        final resolvedSong = song.copyWith(url: directUrl);
+        _actualPlayingQuality = _audioQuality.value;
+        _prefetchedUrlQuality[song.id] = _audioQuality.value;
+        _currentSong = resolvedSong;
+        if (_currentIndex >= 0 &&
+            _currentIndex < _playlist.length &&
+            _playlist[_currentIndex].id == song.id) {
+          _playlist[_currentIndex] = resolvedSong;
+        } else {
+          final index = _playlist.indexWhere((item) => item.id == song.id);
+          if (index >= 0) _playlist[index] = resolvedSong;
+        }
+        _logPlaybackEvent(
+          'url.resolve.end',
+          request: request,
+          song: resolvedSong,
+          elapsed: timer.elapsed,
+          outcome: 'netease_direct',
+        );
+        PlayerProvider.onPlaybackSourceStarted?.call(
+          resolvedSong,
+          _audioQuality.value,
+          directUrl,
+        );
+        _isResolvingUrl = false;
+        notifyListeners();
+        return true;
+      }
+    }
     try {
       final resolved = await LxSourceEngine.instance.resolveMusicUrl(
         song,
@@ -4866,6 +5012,33 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
       if (!_isPlaybackRequestCurrent(request) || _currentSong?.id != song.id) {
         _isResolvingUrl = false;
         return false;
+      }
+      // 音源解析失败时，网易云歌曲再尝试公开外链兜底，避免音源脚本/API
+      // 临时不可用导致整首播不了；VIP 歌曲仍可能被网易云拒绝。
+      final fallbackUrl = _neteaseOuterUrl(song);
+      if (fallbackUrl != null) {
+        final fallbackSong = song.copyWith(url: fallbackUrl);
+        _actualPlayingQuality = _audioQuality.value;
+        _currentSong = fallbackSong;
+        if (_currentIndex >= 0 &&
+            _currentIndex < _playlist.length &&
+            _playlist[_currentIndex].id == song.id) {
+          _playlist[_currentIndex] = fallbackSong;
+        } else {
+          final index = _playlist.indexWhere((item) => item.id == song.id);
+          if (index >= 0) _playlist[index] = fallbackSong;
+        }
+        _logPlaybackEvent(
+          'url.resolve.end',
+          request: request,
+          song: fallbackSong,
+          elapsed: timer.elapsed,
+          outcome: 'netease_outer_fallback',
+          error: error,
+        );
+        _isResolvingUrl = false;
+        notifyListeners();
+        return true;
       }
       _isResolvingUrl = false;
       _resolveError = error.toString();

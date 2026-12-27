@@ -35,6 +35,7 @@ class LxProvider extends ChangeNotifier {
   List<LxPlaylist> _playlists = const [];
   bool _loaded = false;
   bool _loading = false;
+  Future<void>? _loadFuture;
 
   List<LxSourceRecord> get sources => _sources;
   List<LxPlaylist> get playlists => _playlists;
@@ -49,17 +50,25 @@ class LxProvider extends ChangeNotifier {
 
   bool supportsSource(String source) => supportedSources.contains(source);
 
-  Future<void> ensureLoaded() async {
-    if (_loaded || _loading) return;
+  Future<void> ensureLoaded() {
+    if (_loaded) return Future<void>.value();
+    return _loadFuture ??= _load();
+  }
+
+  Future<void> _load() async {
     _loading = true;
     notifyListeners();
-    await _sourceRepository.load();
-    await _playlistStore.load();
-    _sources = List.unmodifiable(_sourceRepository.sources);
-    _playlists = List.unmodifiable(_playlistStore.playlists);
-    _loaded = true;
-    _loading = false;
-    notifyListeners();
+    try {
+      await _sourceRepository.load();
+      await _playlistStore.load();
+      _sources = List.unmodifiable(_sourceRepository.sources);
+      _playlists = List.unmodifiable(_playlistStore.playlists);
+      _loaded = true;
+    } finally {
+      _loading = false;
+      _loadFuture = null;
+      notifyListeners();
+    }
   }
 
   Future<void> reload() async {

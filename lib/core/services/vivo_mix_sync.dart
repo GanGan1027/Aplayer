@@ -162,7 +162,7 @@ class VivoMixSync {
   void _pushState(PlayerProvider player, FavoritesProvider favorites) {
     final loopMode = player.roomPlayModeValue;
     final song = player.currentSong;
-    final isFav = song == null ? null : favorites.favoriteIds.contains(song.id);
+    final isFav = song == null ? null : favorites.isFavorite(song.id);
     // MD3Music fork v64: 曲目 id 进闸门——A->B 两首都已收藏时 isFav 不变，但 B 的
     // metadata 不带 RATING（红心写在上一首的 item 上），岛上红心会停在旧曲。
     final songId = song?.id;
@@ -280,7 +280,7 @@ class VivoMixSync {
     if (player == null || favorites == null) return;
     final song = player.currentSong;
     if (song == null) return;
-    final isFav = favorites.favoriteIds.contains(song.id);
+    final isFav = favorites.isFavorite(song.id);
     if (isFav == favorite) return; // 已是目标态，无需变更
     debugPrint(
       '[VivoMixSync] vivoMixRating: favorite=$favorite song=${song.id}',

@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/build_flags.dart';
 import 'core/platform_capabilities.dart';
+import 'core/glass/frosted_glass_opacity.dart';
 import 'core/remote/tv_focus_debug.dart';
 import 'core/layout/responsive_layout.dart';
 import 'core/utils/app_haptics.dart';
@@ -27,10 +28,12 @@ import 'core/services/equalizer_service.dart';
 import 'core/services/lyricon_provider_service.dart';
 import 'core/services/media_notification_service.dart';
 import 'core/services/music_haptics_service.dart';
+import 'core/services/song_cache_service.dart';
 import 'core/services/usb_audio_service.dart';
 import 'core/services/wakelock_service.dart';
 import 'core/services/developer_options.dart';
 import 'data/repositories/settings_repository.dart';
+import 'providers/player_provider.dart';
 import 'providers/theme_provider.dart';
 import 'modules/onboarding/onboarding_content.dart'
     show kOnboardingCompletedKey;
@@ -83,6 +86,20 @@ Future<void> _main() async {
   await NeteaseAuth.instance.load();
   await DeveloperOptions.instance.load();
   await PlaybackTapPreferences.load();
+
+  // 音频缓存：播放前优先命中本地文件；缓存查询异常/超时不得阻断音源解析。
+  PlayerProvider.resolveLocalAudioPath = (songId, quality) async {
+    try {
+      return await SongCacheService.instance
+          .lookup(songId, quality)
+          .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+    } catch (_) {
+      return null;
+    }
+  };
+  PlayerProvider.onPlaybackSourceStarted = (song, quality, url) {
+    unawaited(SongCacheService.instance.onPlaybackStarted(song, quality, url));
+  };
 
   runApp(
     MyApp(
@@ -255,6 +272,9 @@ Future<(bool, bool, bool, bool, ThemeMode?)> runBootstrap() async {
   ThemeMode? initialThemeMode;
   try {
     final prefs = await prefsFuture;
+    FrostedGlassOpacity.instance.seedInitial(
+      prefs.getDouble(FrostedGlassOpacity.preferenceKey) ?? 1.0,
+    );
     needsOnboarding = !(prefs.getBool(kOnboardingCompletedKey) ?? false);
     initialUseBackgroundImage =
         prefs.getBool(ThemeProvider.backgroundImageEnabledPreferenceKey) ??

@@ -20,6 +20,8 @@ class FavoritesProvider extends ChangeNotifier {
   Set<String> _favoriteIds = {};
   List<Song> _cloudFavorites = [];
   Set<String> _cloudFavoriteIds = {};
+  // 云端「我喜欢的音乐」按网易云数字 ID 索引，避免 app 内 ID 前缀变化导致红心失配。
+  Set<String> _cloudFavoriteNeteaseIds = {};
   String? _lastAuthKey;
   bool _isLoading = false;
 
@@ -29,7 +31,7 @@ class FavoritesProvider extends ChangeNotifier {
   Set<String> get favoriteIds {
     if (NeteaseAuth.instance.isLoggedIn) {
       return {
-        ..._favoriteIds.where((id) => !id.startsWith('wy_')),
+        ..._favoriteIds.where((id) => !isNeteaseSongId(id)),
         ..._cloudFavoriteIds,
       };
     }
@@ -38,10 +40,23 @@ class FavoritesProvider extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
 
-  FavoritesProvider() {
+  FavoritesProvider({bool autoLoad = true}) {
+    if (!autoLoad) return;
     _lastAuthKey = _currentAuthKey();
     NeteaseAuth.instance.addListener(_handleAuthChanged);
     unawaited(loadFavorites());
+  }
+
+  /// 测试注入：直接填充云端喜欢集合（不访问网络）。
+  @visibleForTesting
+  void debugSetCloudFavoritesForTest(List<Song> songs) {
+    _cloudFavorites = List<Song>.of(songs);
+    _cloudFavoriteIds = songs.map((song) => song.id).toSet();
+    _cloudFavoriteNeteaseIds = {
+      for (final song in songs)
+        if (neteaseSongIdOf(song) case final id?) id,
+    };
+    notifyListeners();
   }
 
   String? _currentAuthKey() {
@@ -56,6 +71,7 @@ class FavoritesProvider extends ChangeNotifier {
     _lastAuthKey = key;
     _cloudFavorites = [];
     _cloudFavoriteIds = {};
+    _cloudFavoriteNeteaseIds = {};
     notifyListeners();
     if (key != null) {
       unawaited(_refreshCloudFavorites());
@@ -74,9 +90,12 @@ class FavoritesProvider extends ChangeNotifier {
 
   Future<void> _refreshCloudFavorites() async {
     if (!NeteaseAuth.instance.isLoggedIn) {
-      if (_cloudFavorites.isNotEmpty || _cloudFavoriteIds.isNotEmpty) {
+      if (_cloudFavorites.isNotEmpty ||
+          _cloudFavoriteIds.isNotEmpty ||
+          _cloudFavoriteNeteaseIds.isNotEmpty) {
         _cloudFavorites = [];
         _cloudFavoriteIds = {};
+        _cloudFavoriteNeteaseIds = {};
         notifyListeners();
       }
       return;
@@ -87,6 +106,10 @@ class FavoritesProvider extends ChangeNotifier {
       if (authKey != _currentAuthKey()) return;
       _cloudFavorites = songs;
       _cloudFavoriteIds = songs.map((s) => s.id).toSet();
+      _cloudFavoriteNeteaseIds = {
+        for (final song in songs)
+          if (neteaseSongIdOf(song) case final id?) id,
+      };
       notifyListeners();
     } catch (error) {
       debugPrint('[Favorites] 读取网易云喜欢列表失败: $error');
@@ -95,8 +118,11 @@ class FavoritesProvider extends ChangeNotifier {
 
   bool isFavorite(String songId) {
     final auth = NeteaseAuth.instance;
-    if (auth.isLoggedIn && songId.startsWith('wy_')) {
-      return _cloudFavoriteIds.contains(songId);
+    if (auth.isLoggedIn) {
+      final neteaseId = neteaseNumericIdFromSongId(songId);
+      if (neteaseId != null) {
+        return _cloudFavoriteNeteaseIds.contains(neteaseId);
+      }
     }
     return _favoriteIds.contains(songId);
   }
@@ -116,7 +142,7 @@ class FavoritesProvider extends ChangeNotifier {
   Future<void> toggleFavorite(Song song) async {
     final neteaseId = neteaseSongIdOf(song);
     if (neteaseId != null && NeteaseAuth.instance.isLoggedIn) {
-      final wasLiked = _cloudFavoriteIds.contains(song.id);
+      final wasLiked = _cloudFavoriteNeteaseIds.contains(neteaseId);
       try {
         await NeteaseContentService.instance.setSongLiked(
           songId: neteaseId,
@@ -135,11 +161,17 @@ class FavoritesProvider extends ChangeNotifier {
         return;
       }
       if (wasLiked) {
-        _cloudFavorites.removeWhere((item) => item.id == song.id);
-        _cloudFavoriteIds.remove(song.id);
+        _cloudFavorites.removeWhere(
+          (item) => item.id == song.id || neteaseSongIdOf(item) == neteaseId,
+        );
+        _cloudFavoriteIds.removeWhere(
+          (id) => id == song.id || neteaseNumericIdFromSongId(id) == neteaseId,
+        );
+        _cloudFavoriteNeteaseIds.remove(neteaseId);
       } else {
         _cloudFavorites.add(song);
         _cloudFavoriteIds.add(song.id);
+        _cloudFavoriteNeteaseIds.add(neteaseId);
       }
       notifyListeners();
       return;

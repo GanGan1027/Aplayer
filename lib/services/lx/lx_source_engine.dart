@@ -333,6 +333,19 @@ class LxSourceEngine {
   }
 
   /// 解析歌曲播放地址。会按仓库顺序尝试启用中、且支持该平台的音源脚本。
+  /// 解析候选源顺序。
+  ///
+  /// 随包内置源里，当前 HYW 公益版接口更稳定；gdstudio 的公共 API 与
+  /// helloworld 的部分上游接口已出现 503/403，放到后面避免每次起播先等超时。
+  /// 用户自行导入的源优先于这些已知内置源。
+  int _sourcePriority(LxSourceRecord record) {
+    final file = record.fileName;
+    if (file.startsWith('hyw_music_public')) return 1;
+    if (file.startsWith('helloworld')) return 2;
+    if (file.startsWith('gdstudio')) return 3;
+    return 0;
+  }
+
   Future<LxResolvedUrl> resolveMusicUrl(
     Song song, {
     required String preferredQuality,
@@ -347,12 +360,17 @@ class LxSourceEngine {
         : <String, dynamic>{};
     return _enqueue(() async {
       await _waitRuntimeReady();
-      final candidates = await _repository.enabledForSource(source);
+      final candidates = List<LxSourceRecord>.of(
+        await _repository.enabledForSource(source),
+      );
       if (candidates.isEmpty) {
         throw LxSourceException(
           '未启用支持「${lxSourceLabel(source)}」的自定义音源，请先在音源管理中导入并启用',
         );
       }
+      candidates.sort(
+        (a, b) => _sourcePriority(a).compareTo(_sourcePriority(b)),
+      );
       final qualityOrder = lxQualityFallbackOrder(preferredQuality);
       final availableQualities = rawMeta['_qualitys'] is Map
           ? (rawMeta['_qualitys'] as Map).keys.map((e) => e.toString()).toSet()
