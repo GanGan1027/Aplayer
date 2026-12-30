@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dpad/dpad.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart' show RenderProxyBox;
@@ -1519,36 +1521,56 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold>
     );
   }
 
-  /// 圆形 Dock 按钮的二级菜单：列出全部可见页面，选择后切换。
+  /// 圆形 Dock 按钮的页面气泡窗口。
   ///
-  /// 使用根 Navigator，菜单必然盖在常驻胶囊与圆钮之上，不会出现底部控件
-  /// 反过来遮挡菜单内容的问题。
+  /// 锚定在左下圆钮上方，不再从底部弹出整屏抽屉；点击外部或返回键即可收气。
   Future<void> _showTabMenu() async {
     if (widget.destinations.isEmpty) return;
-    final int? selected = await showModalBottomSheet<int>(
+    final MediaQueryData mq = MediaQuery.of(context);
+    final double bubbleWidth = math.min(248.0, mq.size.width - 24.0);
+    final double buttonLeft = BottomChromeDimens.capsuleSideInset;
+    final double buttonBottom = compactDockButtonBottom(mq);
+    final double bubbleBottom = buttonBottom + kGlassFabSide + 12.0;
+    final double availableHeight =
+        mq.size.height - mq.padding.top - bubbleBottom - 16.0;
+    final double bubbleMaxHeight = math.max(
+      140.0,
+      math.min(420.0, availableHeight),
+    );
+    final double bubbleLeft = buttonLeft
+        .clamp(12.0, math.max(12.0, mq.size.width - bubbleWidth - 12.0))
+        .toDouble();
+
+    final int? selected = await showGeneralDialog<int>(
       context: context,
       useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      builder: (sheetContext) {
-        final ColorScheme cs = Theme.of(sheetContext).colorScheme;
-        final double maxHeight = MediaQuery.sizeOf(sheetContext).height * 0.62;
-        return SafeArea(
-          top: false,
+      barrierDismissible: true,
+      barrierLabel: '关闭页面切换气泡',
+      barrierColor: Colors.black.withValues(alpha: 0.12),
+      transitionDuration: const Duration(milliseconds: 180),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        final ColorScheme cs = Theme.of(dialogContext).colorScheme;
+        final Animation<double> curved = animation.drive(
+          CurveTween(curve: Curves.easeOutCubic),
+        );
+        final Widget bubble = Material(
+          color: cs.surfaceContainerHigh,
+          elevation: 14,
+          shadowColor: Colors.black,
+          borderRadius: BorderRadius.circular(24),
+          clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: maxHeight),
+            constraints: BoxConstraints(maxHeight: bubbleMaxHeight),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
                   child: Row(
                     children: [
                       Text(
                         '切换页面',
-                        style: Theme.of(sheetContext).textTheme.titleMedium
+                        style: Theme.of(dialogContext).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ],
@@ -1557,7 +1579,7 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold>
                 Flexible(
                   child: ListView.builder(
                     shrinkWrap: true,
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                     itemCount: widget.destinations.length,
                     itemBuilder: (context, i) {
                       final NavigationDestination destination =
@@ -1567,21 +1589,22 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold>
                           ? (destination.selectedIcon ?? destination.icon)
                           : destination.icon;
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        padding: const EdgeInsets.symmetric(vertical: 1),
                         child: ListTile(
+                          dense: true,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(16),
                           ),
                           selected: isSelected,
                           selectedTileColor: cs.secondaryContainer.withValues(
-                            alpha: 0.72,
+                            alpha: 0.58,
                           ),
                           leading: leading,
                           title: Text(destination.label),
                           trailing: isSelected
                               ? Icon(Icons.check_rounded, color: cs.primary)
                               : null,
-                          onTap: () => Navigator.of(sheetContext).pop(i),
+                          onTap: () => Navigator.of(dialogContext).pop(i),
                         ),
                       );
                     },
@@ -1591,7 +1614,26 @@ class _ResponsiveScaffoldState extends State<ResponsiveScaffold>
             ),
           ),
         );
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned(
+              left: bubbleLeft,
+              bottom: bubbleBottom,
+              width: bubbleWidth,
+              child: FadeTransition(
+                opacity: curved,
+                child: ScaleTransition(
+                  alignment: Alignment.bottomLeft,
+                  scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+                  child: bubble,
+                ),
+              ),
+            ),
+          ],
+        );
       },
+      transitionBuilder: (_, _, _, child) => child,
     );
     if (!mounted || selected == null) return;
     _handleDestinationSelected(selected);

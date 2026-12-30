@@ -1,7 +1,7 @@
 name: md3music
 description: "Aplayer — 基于 md3Music 的二改版；本地 beta 构建，内置 LX 音源用于测试。"
 publish_to: 'none'
-version: 7.12.8+158
+version: 7.12.9+164
 
 environment:
   sdk: ^3.12.0

@@ -63,9 +63,13 @@ class _FadeInUpState extends State<FadeInUp>
   }
 }
 
-/// 内容入场动画：向上淡入滑动，仅在首次创建时播放。
+/// 内容入场动画：向上滑动，仅在首次创建时播放。
 /// 与 [FadeInUp] 不同，当父组件 rebuild 时不会重播动画，
 /// 适用于 TabBarView 子页面等需要保持动画状态的场景。
+///
+/// 不使用 [FadeTransition]：其 RenderAnimatedOpacity 即使动画结束也会常驻
+/// OpacityLayer，卡片里的 BackdropFilter 在临时层中合成会在滚动时闪一下。
+/// 页面入场保留滑动即可，玻璃卡片直接绘制在正常图层上。
 ///
 /// [replayToken] 传值后：每次该值变化就重播一次入场动画（0 = 默认仅首次
 /// 创建时播放）。Tab 壳层（IndexedStack 保活，页面 State 常驻不销毁）用它
@@ -93,7 +97,6 @@ class ContentEntrance extends StatefulWidget {
 class _ContentEntranceState extends State<ContentEntrance>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _opacity;
   late Animation<Offset> _slide;
   int _lastToken = 0;
 
@@ -102,10 +105,6 @@ class _ContentEntranceState extends State<ContentEntrance>
     super.initState();
     _lastToken = widget.replayToken;
     _controller = AnimationController(vsync: this, duration: widget.duration);
-    _opacity = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _slide = Tween<Offset>(
       begin: widget.offset,
       end: Offset.zero,
@@ -132,10 +131,7 @@ class _ContentEntranceState extends State<ContentEntrance>
 
   @override
   Widget build(BuildContext context) {
-    return SlideTransition(
-      position: _slide,
-      child: FadeTransition(opacity: _opacity, child: widget.child),
-    );
+    return SlideTransition(position: _slide, child: widget.child);
   }
 }
 

@@ -4965,7 +4965,9 @@ class PlayerProvider extends ChangeNotifier with WidgetsBindingObserver {
     try {
       final resolved = await LxSourceEngine.instance.resolveMusicUrl(
         song,
-        preferredQuality: _audioQuality.value,
+        // 网易云直连失败后，源接口的 128k/flac 档位当前不稳定；优先 320k
+        // 可避免一直卡在失败质量上，音源不支持时仍会自行向下回退。
+        preferredQuality: neteaseId != null ? '320' : _audioQuality.value,
       );
       if (!_isPlaybackRequestCurrent(request) || _currentSong?.id != song.id) {
         _isResolvingUrl = false;

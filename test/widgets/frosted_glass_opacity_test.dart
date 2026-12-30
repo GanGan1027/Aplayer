@@ -41,6 +41,28 @@ void main() {
     expect(tintColor().a, closeTo(0.15, 0.001));
   });
 
+  testWidgets('透明度为 0 时移除固定模糊层', (tester) async {
+    FrostedGlassOpacity.instance.resetForTesting(0.0);
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: FrostedGlass(
+            blurRadius: 24,
+            child: SizedBox(width: 40, height: 40),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.descendant(
+        of: find.byType(FrostedGlass),
+        matching: find.byType(BackdropFilter),
+      ),
+      findsNothing,
+    );
+  });
+
   testWidgets('启动播种不会覆盖用户已调整的透明度', (tester) async {
     final opacity = FrostedGlassOpacity.instance;
     opacity.resetForTesting(1.0, seeded: false);

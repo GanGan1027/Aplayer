@@ -59,13 +59,23 @@ class FrostedGlass extends StatelessWidget {
         final double effectiveTintAlpha = (tintAlpha * opacityScale)
             .clamp(0.0, 1.0)
             .toDouble();
+        final double effectiveBlurRadius = (blurRadius * opacityScale)
+            .clamp(0.0, blurRadius)
+            .toDouble();
         Widget glass = ColoredBox(
           color: base.withValues(alpha: effectiveTintAlpha),
           child: child,
         );
-        if (blurRadius > 0) {
+        if (effectiveBlurRadius > 0) {
           glass = BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: blurRadius, sigmaY: blurRadius),
+            filter: ImageFilter.blur(
+              sigmaX: effectiveBlurRadius,
+              sigmaY: effectiveBlurRadius,
+            ),
+            // 切页/入场动画的 FadeTransition 会创建 Opacity 临时层。
+            // BackdropFilter 默认 srcOver 在这种父层下会把背景重复混合，
+            // 表现为玻璃闪一下；用 src 直接替换裁剪区内的背景，动画更稳定。
+            blendMode: BlendMode.src,
             child: glass,
           );
         }
@@ -74,10 +84,8 @@ class FrostedGlass extends StatelessWidget {
         } else {
           glass = ClipRect(child: glass);
         }
-        if (blurRadius > 0) {
-          // BackdropFilter 单独成层，避免滚动时整页重绘造成玻璃闪一下。
-          glass = RepaintBoundary(child: glass);
-        }
+        // 不在 BackdropFilter 外层再加 RepaintBoundary：滚动时整块卡片会
+        // 被当缓存层平移，背景滤镜可能来不及重采样，反而出现透明闪烁。
         return glass;
       },
     );

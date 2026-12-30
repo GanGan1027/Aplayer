@@ -1,6 +1,6 @@
 # Aplayer
 
-> 源码仓库：<https://github.com/GanGan1027/Aplayer> · 当前正式版本：**7.12.8**
+> 源码仓库：<https://github.com/GanGan1027/Aplayer> · 当前正式版本：**7.12.9**
 
 > **二改声明**  
 > Aplayer 是基于 [zzyoxml/md3Music](https://github.com/zzyoxml/md3Music) 的**二次修改版本（二改版）**。本仓库不是上游官方发行版，与原作者及任何音乐服务平台均无隶属、授权或背书关系。详细说明见 [NOTICE.md](NOTICE.md)。
@@ -8,6 +8,13 @@
 Aplayer 是一个面向 Android / 桌面的本地与网易云音乐播放器，采用 Miuix / 液态玻璃界面，支持自定义 LX 音源扩展。
 
 > **本正式版不内置任何音源脚本。** 在线内容播放依赖用户自行导入、且有权使用的第三方 LX 音源。GitHub Releases 提供正式版安装包。
+
+### 7.12.9 更新
+
+- 修复雾透玻璃重启后实际样式仍像 100%：透明度现在同时缩放玻璃底色与模糊半径，0% 时彻底移除玻璃层。
+- 修复卡片玻璃滚动/切页闪烁：移除常驻页面 OpacityLayer 与卡片外层 RepaintBoundary，BackdropFilter 使用 `BlendMode.src`。
+- Dock 圆钮页面菜单改为锚定在圆钮上方的气泡窗口，不再从底部抽屉弹出。
+- 网易云直连失败后回退音源优先使用 320k，避开当前不稳定的 128k/flac 接口。
 
 ### 7.12.8 更新
 

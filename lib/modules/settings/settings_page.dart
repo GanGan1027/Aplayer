@@ -4959,7 +4959,7 @@ class _SettingsPageState extends State<SettingsPage>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Text(
-                '数值越低，玻璃底色越淡，背景越明显；100% 为当前完整磨砂效果。',
+                '数值越低，玻璃底色越淡、模糊越弱，背景越明显；100% 为当前完整磨砂效果。',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                   height: 1.5,
